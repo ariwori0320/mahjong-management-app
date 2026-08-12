@@ -207,8 +207,8 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 // ===== 定数 =====
 const LS_MIGRATE = 'mahjong_data_v1';
 const LS_CUSTOM_PLACES = 'mahjong_custom_places';
-const PLACES_PRESET = ['セット','フリー','ロケット団','雀魂','日本オープン','ZENTSU大会','大会','イベント戦'];
-const EVENT_PLACES = new Set(['大会','イベント戦']);
+const PLACES_PRESET = ['セット','フリー','ロケット団','雀魂','日本オープン','ZENTSU大会','大会'];
+const EVENT_PLACES = new Set(['大会']);
 
 let _customPlacesCache = null;
 function loadCustomPlaces() {
