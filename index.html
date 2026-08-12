@@ -227,8 +227,12 @@ function saveCustomPlace(place) {
   }
 }
 function placeOptionHTML(selected) {
+  // 実際に使った場所 + カスタム登録済み場所のみ表示（未使用プリセットは除外）
+  const used = new Set(DATA.map(r => r.place));
   const custom = loadCustomPlaces();
-  return [...PLACES_PRESET, ...custom].map(p => `<option${selected===p?' selected':''}>${p}</option>`).join('')
+  const opts = [...new Set([...PLACES_PRESET.filter(p => used.has(p)), ...custom])];
+  if (selected && selected !== '__custom__' && !opts.includes(selected)) opts.unshift(selected);
+  return opts.map(p => `<option${selected===p?' selected':''}>${p}</option>`).join('')
     + '<option value="__custom__">その他...</option>';
 }
 function refreshAddPlaceSelect(newPlace) {
@@ -634,7 +638,7 @@ function openEdit(id) {
   editingId=id;
   $('e-place').innerHTML = placeOptionHTML();
   $('e-date').value=r.date;
-  const isPreset=[...PLACES_PRESET,...loadCustomPlaces()].includes(r.place);
+  const isPreset=new Set([...DATA.map(x=>x.place),...loadCustomPlaces()]).has(r.place);
   $('e-place').value=isPreset?r.place:'__custom__';
   $('e-custom').value=isPreset?'':r.place;
   $('e-custom-wrap').style.display=isPreset?'none':'flex';
