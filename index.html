@@ -2,198 +2,306 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>🀄 麻雀成績管理</title>
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121513" media="(prefers-color-scheme: dark)">
+<title>麻雀成績管理</title>
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://hhaktogoinqxtxqkaqri.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
 :root {
-  --bg: #141d2b;
-  --bg2: #1c2b3d;
-  --border: #2d4260;
-  --text: #f0f4f8;
-  --text2: #90a8c0;
-  --text3: #556d85;
-  --blue: #d4a843;
-  --green: #22c5b0;
-  --red: #f06748;
-  --radius: 10px;
-  --font: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  color-scheme: light dark;
+  --page: #ffffff;
+  --band: #f1f3f2;
+  --ink: #17201c;
+  --ink2: #55615b;
+  --line: #d8ded9;
+  --accent: #0f6b4f;
+  --on-accent: #ffffff;
+  --neg: #b3261e;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
-.app { max-width: 680px; margin: 0 auto; padding: 16px 14px 80px; }
-.hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.hdr-logo { height: 64px; object-fit: contain; }
-.hdr small { font-size: 12px; color: var(--text2); }
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { padding: 9px 14px; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--text2); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-family: var(--font); }
-.tab.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #121513;
+    --band: #1b201d;
+    --ink: #e9ece9;
+    --ink2: #9ca8a1;
+    --line: #303833;
+    --accent: #52b992;
+    --on-accent: #07130e;
+    --neg: #f0857a;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', sans-serif; background: var(--page); color: var(--ink); line-height: 1.5; }
+.app { max-width: 640px; margin: 0 auto; padding: 14px 14px calc(64px + env(safe-area-inset-bottom)); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.hdr h1 { font-size: 19px; letter-spacing: .04em; }
+.hdr p { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.sync { font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.boot { padding: 48px 0; text-align: center; font-size: 14px; color: var(--ink2); }
+.boot button { margin-top: 14px; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.tab { min-height: 44px; border: none; background: none; border-bottom: 3px solid transparent; margin-bottom: -1px; font: inherit; font-size: 14px; color: var(--ink2); cursor: pointer; }
+.tab.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
 .sec { display: none; } .sec.on { display: block; }
-.mts { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 16px; }
-.mt { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; }
-.mt-l { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
-.mt-v { font-size: 20px; font-weight: 600; }
-.g { color: var(--green); } .r { color: var(--red); }
-.fr { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; font-size: 13px; color: var(--text2); }
-select, input[type=text], input[type=date], input[type=number] {
-  font-size: 14px; padding: 7px 10px; border: 1px solid var(--border);
-  border-radius: 8px; background: var(--bg); color: var(--text); font-family: var(--font); min-height: 36px;
+
+select, input[type=text], input[type=date], textarea {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--page);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; height: 40px; width: 100%; min-width: 0;
 }
-select { cursor: pointer; }
-.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+label, .label { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 2px; }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; margin-bottom: 14px; }
+.filters .wide { grid-column: 1 / -1; }
+.range { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 36px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+.period { font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.stats { display: grid; grid-template-columns: 1.2fr 1fr 1fr; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.stat { padding: 8px 10px 10px; display: flex; flex-direction: column; justify-content: space-between; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat span { font-size: 12px; color: var(--ink2); }
+.stat b { font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat:first-child b { font-size: 36px; }
+.good { color: var(--accent); } .bad { color: var(--neg); }
+
+h2 { font-size: 14px; margin-bottom: 8px; }
+.dist { margin-bottom: 24px; }
+.dist-row { display: grid; grid-template-columns: 30px 1fr 42px 54px; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dist-row i { display: block; height: 12px; background: var(--band); }
+.dist-row i b { display: block; height: 100%; background: var(--accent); }
+.dist-row.last i b { background: var(--neg); }
+.dist-row span:nth-child(3), .dist-row span:nth-child(4) { text-align: right; }
+.dist-row span:nth-child(4) { color: var(--ink2); }
+
+.chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.chart-head h2 { margin: 0; }
+.seg { display: flex; }
+.seg .chip { border-radius: 0; }
+.seg .chip + .chip { border-left: none; }
+.tr-read { font-size: 12px; color: var(--ink2); min-height: 18px; font-variant-numeric: tabular-nums; }
+#tr { height: 180px; touch-action: pan-y; }
+#tr svg { display: block; width: 100%; height: 100%; }
+#tr .grid { stroke: var(--line); stroke-width: 1; }
+#tr text { fill: var(--ink2); font-size: 11px; }
+#tr .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+#tr .dot { fill: var(--accent); }
+#tr .cursor { fill: var(--page); stroke: var(--accent); stroke-width: 2.5; }
+
+.tbl-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; padding: 7px 10px; font-weight: 600; font-size: 11px; color: var(--text2); border-bottom: 1px solid var(--border); white-space: nowrap; }
-td { padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
-tr:last-child td { border-bottom: none; }
-@media (hover: hover) { tr:hover td { background: var(--bg2); } }
-.bk { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; }
-.b1{background:#FAC775;color:#5a3a00} .b2{background:#b0b0b0;color:#fff} .b3{background:#f0a070;color:#5a2000} .b4{background:#cce4ff;color:#003580}
-.pg { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text2); }
-.pb { padding: 6px 14px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: var(--font); min-height: 36px; }
-.pb:disabled { opacity: .35; cursor: default; }
-.af { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
-.af-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
-.fg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.ff { display: flex; flex-direction: column; gap: 4px; }
-.ff label { font-size: 12px; color: var(--text2); font-weight: 600; }
-.sub { background: var(--blue); color: #141d2b; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; cursor: pointer; font-weight: 700; font-family: var(--font); width: 100%; margin-top: 4px; }
-.sub:disabled { opacity: .5; cursor: default; }
-.sub:active:not(:disabled) { filter: brightness(.88); }
-.ok { color: var(--green); font-size: 13px; margin-top: 8px; text-align: center; }
-.rd { display: flex; gap: 6px; align-items: flex-end; height: 80px; margin-bottom: 4px; }
-.rb { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 2px; }
-.rb-b { width: 100%; border-radius: 3px 3px 0 0; }
-.rb-l { font-size: 10px; color: var(--text2); }
-.rb-v { font-size: 11px; font-weight: 600; }
-.upload-area { border: 2px dashed var(--border); border-radius: var(--radius); padding: 24px 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; margin-bottom: 12px; }
-.upload-area:active, .upload-area.drag { border-color: var(--blue); background: rgba(50,102,173,.06); }
-.upload-area input[type=file] { display: none; }
-.upload-icon { font-size: 32px; margin-bottom: 8px; }
-.upload-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.upload-sub { font-size: 12px; color: var(--text2); }
-.ustatus { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
-.ustatus.loading { background: rgba(201,162,39,.1); color: var(--blue); border: 1px solid rgba(201,162,39,.35); }
-.ustatus.success { background: rgba(26,181,160,.1); color: var(--green); border: 1px solid rgba(26,181,160,.35); }
-.ustatus.error { background: rgba(224,92,58,.1); color: var(--red); border: 1px solid rgba(224,92,58,.35); }
-.preview-wrap { margin-top: 10px; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
-.confirm-row { display: flex; gap: 8px; margin-top: 10px; }
-.confirm-btn { background: var(--green); color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-weight: 600; font-family: var(--font); flex: 1; }
-.confirm-btn:disabled { opacity: .5; cursor: default; }
-.cancel-btn { background: var(--bg2); color: var(--text2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: var(--font); }
-.api-section { background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
-.api-section label { font-size: 12px; color: var(--text2); font-weight: 600; display: block; margin-bottom: 6px; }
-.api-row { display: flex; gap: 8px; }
-.api-row input { flex: 1; font-size: 13px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: var(--font); }
-.api-save { padding: 7px 14px; font-size: 13px; background: var(--blue); color: #141d2b; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-family: var(--font); white-space: nowrap; }
-.api-note { font-size: 11px; color: var(--text3); margin-top: 5px; }
-.sec-label { font-size: 11px; color: var(--text2); font-weight: 600; margin-bottom: 6px; }
-/* フィルターパネル */
-.filter-panel { background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
-.filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.filter-group { display: flex; flex-direction: column; gap: 3px; }
-.filter-group label { font-size: 11px; color: var(--text2); font-weight: 600; }
-.filter-group select, .filter-group input[type=date] { font-size: 13px; min-height: 34px; }
-.filter-sep { width: 100%; border: none; border-top: 1px solid var(--border); margin: 0; }
-.act-btn { border: none; background: none; cursor: pointer; padding: 3px 4px; font-size: 13px; line-height: 1; opacity: .5; }
-.act-btn:hover { opacity: 1; }
-/* 場所チップ */
-.place-chip { padding: 4px 10px; font-size: 12px; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; background: var(--bg2); color: var(--text2); font-family: var(--font); white-space: nowrap; }
-.place-chip.on { background: var(--blue); color: #141d2b; border-color: var(--blue); font-weight: 700; }
-/* スコア入力 */
-.score-input { width: 130px; text-align: right; cursor: pointer; caret-color: transparent; }
-/* 大会/イベントタグ */
-.ev-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: rgba(212,168,67,.18); color: var(--blue); border: 1px solid rgba(212,168,67,.35); white-space: nowrap; vertical-align: middle; }
-/* ダッシュボード期間ラベル */
-.dash-period { font-size: 12px; color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
-.dash-period strong { color: var(--text); }
-/* 電卓モーダル */
-.calc-overlay { flex: 1; background: rgba(0,0,0,0.55); }
-.calc-panel { background: var(--bg2); border-radius: 16px 16px 0 0; padding: 12px 12px 28px; max-width: 360px; width: 100%; margin: 0 auto; }
-.calc-disp { font-size: 30px; font-weight: 700; text-align: right; padding: 8px 14px; color: var(--text); background: var(--bg); border-radius: 10px; margin-bottom: 10px; min-height: 54px; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
-.calc-disp-num { letter-spacing: 1px; }
-.calc-disp-num.neg { color: var(--red); }
-.calc-disp-fixed { color: var(--text3); font-size: 22px; }
-.calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.calc-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 13px; font-size: 18px; font-weight: 600; color: var(--text); cursor: pointer; font-family: var(--font); }
-.calc-btn:active { opacity: .7; }
-.calc-btn.fn { color: var(--blue); }
-.calc-btn.ok { background: var(--green); color: #141d2b; border-color: var(--green); }
-.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
-.modal-overlay.on { display: flex; }
-.modal { background: var(--bg); border-radius: 14px; padding: 20px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,.25); }
-.modal-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
-.modal-footer { display: flex; gap: 8px; margin-top: 16px; }
-.del-btn { background: var(--red); color: #fff; border: none; border-radius: 8px; padding: 10px 14px; font-size: 13px; cursor: pointer; font-family: var(--font); font-weight: 600; }
-.cls-btn { background: var(--bg2); color: var(--text2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 13px; cursor: pointer; font-family: var(--font); }
-/* Loading overlay */
-#app-loading { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 300; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
-#app-loading .spin { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
-#app-loading span { color: #fff; font-size: 14px; font-family: var(--font); }
-@keyframes spin { to { transform: rotate(360deg); } }
-/* Migration section */
-.migrate-section { background: rgba(201,162,39,.1); border: 1px solid rgba(201,162,39,.4); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
-.migrate-section label { font-size: 12px; color: var(--blue); font-weight: 600; display: block; margin-bottom: 6px; }
-.migrate-section p { font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+th { text-align: left; font-size: 11px; font-weight: 400; color: var(--ink2); padding: 4px 4px; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+td { padding: 6px 4px; height: 44px; border-bottom: 1px solid var(--line); }
+td:first-child, td.type { white-space: nowrap; }
+.c { text-align: center; } .r { text-align: right; }
+td.rank { font-size: 15px; }
+td.rank.top { color: var(--accent); font-weight: 700; }
+td.rank.last { color: var(--neg); }
+.ev { display: block; font-size: 11px; color: var(--accent); }
+.acts { white-space: nowrap; text-align: right; width: 68px; }
+.act { width: 32px; height: 36px; border: none; background: none; color: var(--ink2); cursor: pointer; vertical-align: middle; }
+.act svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.empty { text-align: center; color: var(--ink2); padding: 20px; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; color: var(--ink2); }
+
+.block { border-top: 1px solid var(--line); padding-top: 14px; margin-bottom: 24px; }
+.sec > .block:first-child { border-top: none; padding-top: 0; }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; margin-bottom: 12px; }
+.form .wide { grid-column: 1 / -1; }
+.form .is-event input { border-color: var(--accent); border-width: 2px; }
+.score-input { text-align: right; cursor: pointer; caret-color: transparent; }
+.btn { min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 700; border-radius: 4px; cursor: pointer; border: 1px solid var(--line); background: var(--page); color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.danger { color: var(--neg); }
+.btn.block-btn { width: 100%; }
+.msg { font-size: 13px; margin-top: 8px; text-align: center; }
+.hint { font-size: 12px; color: var(--ink2); margin-bottom: 8px; }
+pre { font-size: 11px; background: var(--band); padding: 8px 10px; margin-bottom: 8px; white-space: pre-wrap; }
+textarea { height: 130px; padding: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 16px; resize: vertical; margin-bottom: 8px; }
+.status { margin-top: 10px; font-size: 13px; color: var(--accent); }
+.status.error { color: var(--neg); }
+.preview { max-height: 240px; overflow-y: auto; margin-top: 8px; }
+.confirm { display: flex; gap: 8px; margin-top: 10px; }
+.confirm .primary { flex: 1; }
+
+.modal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; padding: 14px; }
+.modal.on { display: flex; }
+.dialog { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 16px; width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto; }
+.dialog-foot { display: flex; gap: 8px; }
+.dialog-foot .primary { flex: 1; }
+
+.calc { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; justify-content: flex-end; }
+.calc.on { display: flex; }
+.calc-shade { flex: 1; background: rgba(0,0,0,.5); }
+.calc-panel { background: var(--page); border-top: 2px solid var(--ink); width: 100%; max-width: 360px; margin: 0 auto; padding-bottom: env(safe-area-inset-bottom); }
+.calc-disp { display: flex; justify-content: flex-end; align-items: baseline; gap: 2px; padding: 8px 14px 0; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.calc-disp .neg { color: var(--neg); }
+.calc-disp.over { color: var(--neg); }
+.calc-disp small { font-size: 22px; color: var(--ink2); }
+.calc-preview { text-align: right; font-size: 12px; color: var(--ink2); padding: 0 14px 6px; }
+.calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+.calc-grid button { height: 52px; border: none; background: var(--page); color: var(--ink); font: inherit; font-size: 20px; cursor: pointer; touch-action: manipulation; }
+.calc-grid button:active { background: var(--band); }
+.calc-grid .fn { background: var(--band); font-size: 17px; }
+.calc-grid .ok { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 </style>
 </head>
 <body>
 
-<div id="app-loading">
-  <div class="spin"></div>
-  <span id="loading-msg">読み込み中...</span>
+<div class="app">
+  <header class="hdr">
+    <h1>麻雀成績管理</h1>
+    <p id="hdr-cnt"></p>
+  </header>
+  <p class="sync" id="sync" role="status" hidden></p>
+  <div class="boot" id="boot">読み込み中…</div>
+
+  <main id="main" hidden>
+    <nav class="tabs">
+      <button class="tab on" id="tab-dashboard" onclick="showTab('dashboard')">ダッシュボード</button>
+      <button class="tab" id="tab-history" onclick="showTab('history')">対局履歴</button>
+      <button class="tab" id="tab-add" onclick="showTab('add')">データ追加</button>
+    </nav>
+
+    <section class="sec on" id="sec-dashboard">
+      <div class="filters">
+        <div><label for="d-year">年</label><select id="d-year" onchange="renderDash()"><option value="all">全て</option></select></div>
+        <div><label for="d-month">月</label><select id="d-month" onchange="renderDash()"><option value="all">全て</option></select></div>
+        <div><label for="dt">種別</label><select id="dt" onchange="changeDashType()"><option value="all">全て</option><option value="四麻" selected>四麻</option><option value="三麻">三麻</option><option value="event">大会・イベント</option></select></div>
+        <div class="wide"><span class="label">場所（複数選択可）</span><div class="chips" id="dp-chips"></div></div>
+      </div>
+      <p class="period" id="dm-period"></p>
+      <div class="stats" id="dm"></div>
+      <div class="dist"><h2>順位分布</h2><div id="dr"></div></div>
+      <div>
+        <div class="chart-head">
+          <h2>累積平均着順</h2>
+          <div class="seg">
+            <button class="chip" data-tr-tab="四麻" aria-pressed="true" onclick="setTrTab('四麻')">四麻</button>
+            <button class="chip" data-tr-tab="三麻" aria-pressed="false" onclick="setTrTab('三麻')">三麻</button>
+          </div>
+        </div>
+        <p class="tr-read" id="tr-read"></p>
+        <div id="tr"></div>
+      </div>
+    </section>
+
+    <section class="sec" id="sec-history">
+      <div class="filters">
+        <div><label for="ht">種別</label><select id="ht" onchange="filterHist()"><option value="all">全て</option><option value="四麻">四麻</option><option value="三麻">三麻</option></select></div>
+        <div><label for="hm">月</label><select id="hm" onchange="pickHistMonth()"><option value="all">全て</option></select></div>
+        <div><label for="hr">順位</label><select id="hr" onchange="filterHist()"><option value="all">全て</option><option value="1">1位</option><option value="2">2位</option><option value="3">3位</option><option value="4">4位</option></select></div>
+        <div class="wide"><label for="hp">場所</label><select id="hp" onchange="filterHist()"><option value="all">全て</option></select></div>
+        <div class="wide"><span class="label">期間</span>
+          <div class="range">
+            <input type="date" id="hs-from" aria-label="開始日" onchange="pickHistRange(this)">
+            <span>〜</span>
+            <input type="date" id="hs-to" aria-label="終了日" onchange="pickHistRange(this)">
+          </div>
+        </div>
+      </div>
+      <div id="ht-wrap"></div>
+      <div class="pager" id="ht-pg"></div>
+    </section>
+
+    <section class="sec" id="sec-add">
+      <div class="block" id="migrate" hidden>
+        <h2>ローカルデータの移行</h2>
+        <p class="hint">このブラウザに保存されたデータがあります。クラウドに移行できます。</p>
+        <button class="btn" onclick="runMigration()">クラウドに移行する</button>
+      </div>
+
+      <div class="block">
+        <h2>手動で追加</h2>
+        <div class="form">
+          <div><label for="a-date">日付</label><input type="date" id="a-date"></div>
+          <div><label for="a-place">場所</label><select id="a-place" onchange="syncPlaceField('a', true)"></select></div>
+          <div class="wide" id="a-custom-wrap" hidden><label for="a-custom">場所名</label><input type="text" id="a-custom" placeholder="場所名を入力"></div>
+          <div><label for="a-type">種別</label><select id="a-type" onchange="updateRankOptions('a-type','a-rank')"><option value="四麻">四麻</option><option value="三麻">三麻</option></select></div>
+          <div><label for="a-rank">順位</label><select id="a-rank"><option value="1">1位</option><option value="2">2位</option><option value="3">3位</option><option value="4">4位</option></select></div>
+          <div class="wide"><label for="a-score">持ち点</label><input class="score-input num" type="text" id="a-score" placeholder="タップして入力" readonly onclick="openCalc('a-score')"></div>
+          <div class="wide" id="a-event-wrap"><label for="a-event">大会/イベント名（任意）</label><input type="text" id="a-event" placeholder="例: 春の大会、ZENTSU杯"></div>
+        </div>
+        <button class="btn primary block-btn" id="add-submit-btn" onclick="doAdd()">追加する</button>
+        <p class="msg good" id="add-ok" role="status" hidden>追加しました</p>
+        <p class="msg bad" id="add-err" role="alert" hidden></p>
+      </div>
+
+      <div class="block">
+        <h2>テキストから一括追加</h2>
+        <p class="hint">カンマ区切りで入力・貼り付けてください。</p>
+        <pre>日付,場所,種別,順位,持ち点,大会名(任意)
+2026-05-18,セット,四麻,1,45000
+05-19,フリー,三麻,2,32000,春の大会
+05-20,雀魂,4,1,48000</pre>
+        <p class="hint">日付はMM-DDでも可（年は自動補完）。種別は「四」「4」「三」「3」でも可。6列目に大会名を入れると大会戦として記録します。</p>
+        <textarea id="csv-input" aria-label="一括追加するデータ" placeholder="ここにデータを貼り付け"></textarea>
+        <button class="btn block-btn" onclick="parseCSV()">内容を確認</button>
+        <p class="status" id="csv-status" role="status" hidden></p>
+        <div class="preview" id="csv-preview" hidden></div>
+        <div class="confirm" id="csv-confirm" hidden>
+          <button class="btn primary" id="csv-import-btn" onclick="importCSV()">このデータを追加する</button>
+          <button class="btn" onclick="cancelCSV()">キャンセル</button>
+        </div>
+      </div>
+
+      <h2>最近のデータ（直近10件）</h2>
+      <div id="add-rec"></div>
+    </section>
+  </main>
 </div>
 
-<div class="app" id="root"></div>
-
-<!-- 電卓モーダル -->
-<div id="calc-modal" style="display:none;position:fixed;inset:0;z-index:3000;flex-direction:column;justify-content:flex-end">
-  <div class="calc-overlay" onclick="calcClose()"></div>
+<div class="calc" id="calc-modal">
+  <div class="calc-shade" onclick="calcClose()"></div>
   <div class="calc-panel">
-    <div class="calc-disp"><span id="calc-disp" class="calc-disp-num">0</span><span class="calc-disp-fixed">00</span></div>
-    <div id="calc-preview" style="text-align:right;font-size:11px;color:var(--text3);margin:-4px 2px 8px;height:14px"> </div>
+    <div class="calc-disp" id="calc-box"><span id="calc-disp">0</span><small>00</small></div>
+    <div class="calc-preview" id="calc-preview"></div>
     <div class="calc-grid">
-      <button class="calc-btn fn" onclick="calcClear()">C</button>
-      <button class="calc-btn fn" onclick="calcSign()">±</button>
-      <button class="calc-btn fn" onclick="calcBack()">⌫</button>
-      <button class="calc-btn" onclick="calcDigit('7')">7</button>
-      <button class="calc-btn" onclick="calcDigit('8')">8</button>
-      <button class="calc-btn" onclick="calcDigit('9')">9</button>
-      <button class="calc-btn" onclick="calcDigit('4')">4</button>
-      <button class="calc-btn" onclick="calcDigit('5')">5</button>
-      <button class="calc-btn" onclick="calcDigit('6')">6</button>
-      <button class="calc-btn" onclick="calcDigit('1')">1</button>
-      <button class="calc-btn" onclick="calcDigit('2')">2</button>
-      <button class="calc-btn" onclick="calcDigit('3')">3</button>
-      <button class="calc-btn" onclick="calcDigit('00')">00</button>
-      <button class="calc-btn" onclick="calcDigit('0')">0</button>
-      <button class="calc-btn ok" onclick="calcOK()">OK</button>
+      <button class="fn" onclick="calcClear()">C</button>
+      <button class="fn" onclick="calcSign()">±</button>
+      <button class="fn" onclick="calcBack()" aria-label="1文字消す">⌫</button>
+      <button onclick="calcDigit('7')">7</button>
+      <button onclick="calcDigit('8')">8</button>
+      <button onclick="calcDigit('9')">9</button>
+      <button onclick="calcDigit('4')">4</button>
+      <button onclick="calcDigit('5')">5</button>
+      <button onclick="calcDigit('6')">6</button>
+      <button onclick="calcDigit('1')">1</button>
+      <button onclick="calcDigit('2')">2</button>
+      <button onclick="calcDigit('3')">3</button>
+      <button onclick="calcDigit('00')">00</button>
+      <button onclick="calcDigit('0')">0</button>
+      <button class="ok" onclick="calcOK()">OK</button>
     </div>
   </div>
 </div>
 
-<div class="modal-overlay" id="edit-modal" onclick="if(event.target===this)closeEditModal()">
-  <div class="modal">
-    <div class="modal-title">✏️ データを編集</div>
-    <div class="fg">
-      <div class="ff"><label>日付</label><input type="date" id="e-date"></div>
-      <div class="ff"><label>場所</label>
-        <select id="e-place" onchange="toggleEditCustom()"></select>
-      </div>
-      <div class="ff" id="e-custom-wrap" style="display:none"><label>場所名</label><input type="text" id="e-custom" placeholder="場所名を入力"></div>
-      <div class="ff"><label>種別</label><select id="e-type" onchange="updateRankOptions('e-type','e-rank')"><option value="四麻">四麻</option><option value="三麻">三麻</option></select></div>
-      <div class="ff"><label>順位</label><select id="e-rank"><option value="1">1位</option><option value="2">2位</option><option value="3">3位</option><option value="4">4位</option></select></div>
-      <div class="ff"><label>持ち点</label><input class="score-input" type="text" id="e-score" placeholder="タップして入力" readonly onclick="openCalc('e-score')"></div>
-      <div id="e-event-wrap" class="ff" style="grid-column:1/-1;padding:6px 8px;border-radius:8px;border:1px solid transparent;transition:border-color .15s,background .15s"><label>大会/イベント名 <span style="font-weight:400;color:var(--text3)">（任意）</span></label><input type="text" id="e-event" placeholder="例: 春の大会、ZENTSU杯" style="width:100%"></div>
+<div class="modal" id="edit-modal" onclick="if(event.target===this)closeEditModal()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <h2 id="edit-title">データを編集</h2>
+    <div class="form">
+      <div><label for="e-date">日付</label><input type="date" id="e-date"></div>
+      <div><label for="e-place">場所</label><select id="e-place" onchange="syncPlaceField('e', true)"></select></div>
+      <div class="wide" id="e-custom-wrap" hidden><label for="e-custom">場所名</label><input type="text" id="e-custom" placeholder="場所名を入力"></div>
+      <div><label for="e-type">種別</label><select id="e-type" onchange="updateRankOptions('e-type','e-rank')"><option value="四麻">四麻</option><option value="三麻">三麻</option></select></div>
+      <div><label for="e-rank">順位</label><select id="e-rank"><option value="1">1位</option><option value="2">2位</option><option value="3">3位</option><option value="4">4位</option></select></div>
+      <div class="wide"><label for="e-score">持ち点</label><input class="score-input num" type="text" id="e-score" placeholder="タップして入力" readonly onclick="openCalc('e-score')"></div>
+      <div class="wide" id="e-event-wrap"><label for="e-event">大会/イベント名（任意）</label><input type="text" id="e-event" placeholder="例: 春の大会、ZENTSU杯"></div>
     </div>
-    <div id="edit-err" style="display:none;color:var(--red);font-size:12px;margin-bottom:8px;text-align:center"></div>
-    <div class="modal-footer">
-      <button class="sub" style="flex:1" id="save-edit-btn" onclick="saveEdit()">保存</button>
-      <button class="cls-btn" onclick="closeEditModal()">キャンセル</button>
-      <button class="del-btn" onclick="deleteFromEdit()">削除</button>
+    <div class="dialog-foot">
+      <button class="btn primary" onclick="saveEdit()">保存</button>
+      <button class="btn" onclick="closeEditModal()">キャンセル</button>
+      <button class="btn danger" onclick="deleteFromEdit()">削除</button>
     </div>
   </div>
 </div>
@@ -202,46 +310,17 @@ tr:last-child td { border-bottom: none; }
 // ===== Supabase 設定 =====
 const SUPABASE_URL = 'https://hhaktogoinqxtxqkaqri.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoYWt0b2dvaW5xeHR4cWthcXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MTgwNDQsImV4cCI6MjA5NTI5NDA0NH0.WTqMyxhwu-kEuUFh3OI9oTc56XXC79cIavAMKP0iYRA';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';
+const SUPABASE_JS_HASH = 'sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5';
+const TABLE = 'management_games';
+const COLS = 'id,date,place,type,rank_num,score,event_name';
 
 // ===== 定数 =====
 const LS_MIGRATE = 'mahjong_data_v1';
 const LS_CUSTOM_PLACES = 'mahjong_custom_places';
+const LS_CACHE = 'mahjong_cache_v1';
 const PLACES_PRESET = ['セット','フリー','ロケット団','雀魂','日本オープン','ZENTSU大会','大会'];
 const EVENT_PLACES = new Set(['大会']);
-
-let _customPlacesCache = null;
-function loadCustomPlaces() {
-  if (_customPlacesCache) return _customPlacesCache;
-  try { _customPlacesCache = JSON.parse(localStorage.getItem(LS_CUSTOM_PLACES) || '[]'); }
-  catch { _customPlacesCache = []; }
-  return _customPlacesCache;
-}
-function saveCustomPlace(place) {
-  if (PLACES_PRESET.includes(place)) return;
-  const list = loadCustomPlaces();
-  if (!list.includes(place)) {
-    list.push(place);
-    localStorage.setItem(LS_CUSTOM_PLACES, JSON.stringify(list));
-    _customPlacesCache = list;
-  }
-}
-function placeOptionHTML(selected) {
-  // 実際に使った場所 + カスタム登録済み場所のみ表示（未使用プリセットは除外）
-  // ただしデータが0件（新規/空DB）の場合はプリセット全体をフォールバック表示する
-  const used = new Set(DATA.map(r => r.place));
-  const custom = loadCustomPlaces();
-  const presetPool = used.size > 0 ? PLACES_PRESET.filter(p => used.has(p)) : PLACES_PRESET;
-  const opts = [...new Set([...presetPool, ...custom])];
-  if (selected && selected !== '__custom__' && !opts.includes(selected)) opts.unshift(selected);
-  return opts.map(p => `<option${selected===p?' selected':''}>${p}</option>`).join('')
-    + '<option value="__custom__">その他...</option>';
-}
-function refreshAddPlaceSelect(newPlace) {
-  const el = $('a-place'); if (!el) return;
-  el.innerHTML = placeOptionHTML(newPlace);
-  if (newPlace) { el.value = newPlace; $('a-custom-wrap').style.display = 'none'; }
-}
 const PAGE = 15;
 
 // ===== 状態 =====
@@ -249,735 +328,698 @@ let DATA = [];
 let tab = 'dashboard', histPage = 1, editingId = null;
 let selectedPlaces = new Set();
 let trTab = '四麻';
-let trChart = null;
+let trPlot = null;
 let operating = false;
+let dataVersion = 0;
+let rendered = false;
+let tempSeq = 0;
+let calcTarget = null;
+let csvRows = [];
 
-const fmt = n => Number(n).toLocaleString('ja-JP');
+// ===== 共通 =====
 const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('ja-JP');
+const ESC = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+const esc = s => String(s).replace(/[&<>"']/g, c => ESC[c]);
+const byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id;
+const monthLabel = m => `${m.slice(0,4)}年${+m.slice(5,7)}月`;
+const optionHTML = (value, label = value) => `<option value="${esc(value)}">${esc(label)}</option>`;
 
-// ===== ローディング =====
-function showLoading(msg) { $('loading-msg').textContent = msg || '読み込み中...'; $('app-loading').style.display = 'flex'; }
-function hideLoading() { $('app-loading').style.display = 'none'; }
-
-// ===== DB操作 =====
-async function fetchAll() {
-  // Supabase/PostgRESTは1リクエストにつき最大1000件しか返さないためページネーションで全件取得する
-  const PAGE_SIZE = 1000;
-  let all = [];
-  let from = 0;
-  while (true) {
-    const { data, error } = await sb.from('management_games').select('*')
-      .order('date', { ascending: true }).order('id', { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    if (!data || data.length === 0) break;
-    all = all.concat(data);
-    if (data.length < PAGE_SIZE) break;
-    from += PAGE_SIZE;
-  }
-  return all;
+function localToday() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
 }
 
+// ===== 端末キャッシュ（前回のデータを即表示する） =====
+function loadCache() {
+  try { const v = JSON.parse(localStorage.getItem(LS_CACHE)); return Array.isArray(v) && v.length ? v : null; }
+  catch { return null; }
+}
+function saveCache() {
+  try { localStorage.setItem(LS_CACHE, JSON.stringify(DATA.filter(r => !r.pending))); }
+  catch { /* 保存できなくても動作に影響しない */ }
+}
+
+// ===== DB操作 =====
+let clientPromise = null;
+function getClient() {
+  if (clientPromise) return clientPromise;
+  clientPromise = new Promise((resolve, reject) => {
+    const create = () => resolve(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY));
+    if (window.supabase) return create();
+    const s = document.createElement('script');
+    s.src = SUPABASE_JS; s.integrity = SUPABASE_JS_HASH; s.crossOrigin = 'anonymous';
+    s.onload = create;
+    s.onerror = () => { clientPromise = null; s.remove(); reject(new Error('通信ライブラリを読み込めませんでした')); };
+    document.head.appendChild(s);
+  });
+  return clientPromise;
+}
+
+const toRow = r => ({ date: r.date, place: r.place, type: r.type, rank_num: r.rank_num, score: r.score, event_name: r.event_name || '' });
+
+// 1リクエスト最大1000件のため分割し、2ページ目以降は並列で取得する
+async function fetchAll() {
+  const sb = await getClient();
+  const page = (from, to, opts) => sb.from(TABLE).select(COLS, opts)
+    .order('date', { ascending: true }).order('id', { ascending: true }).range(from, to);
+  const first = await page(0, 999, { count: 'exact' });
+  if (first.error) throw first.error;
+  const rows = first.data || [];
+  const size = rows.length, total = first.count ?? size;
+  if (!size || size >= total) return rows;
+  const rest = [];
+  for (let from = size; from < total; from += size) rest.push(page(from, from + size - 1));
+  for (const res of await Promise.all(rest)) {
+    if (res.error) throw res.error;
+    rows.push(...res.data);
+  }
+  return rows;
+}
 async function insertOne(r) {
-  const { data, error } = await sb.from('management_games')
-    .insert([{ date: r.date, place: r.place, type: r.type, rank_num: r.rank_num, score: r.score, event_name: r.event_name||'' }])
-    .select().single();
+  const sb = await getClient();
+  const { data, error } = await sb.from(TABLE).insert([toRow(r)]).select(COLS).single();
   if (error) throw error;
   return data;
 }
-
 async function updateOne(id, r) {
-  const { error } = await sb.from('management_games')
-    .update({ date: r.date, place: r.place, type: r.type, rank_num: r.rank_num, score: r.score, event_name: r.event_name||'' })
-    .eq('id', id);
+  const sb = await getClient();
+  const { error } = await sb.from(TABLE).update(toRow(r)).eq('id', id);
   if (error) throw error;
 }
-
 async function deleteOne(id) {
-  const { error } = await sb.from('management_games').delete().eq('id', id);
+  const sb = await getClient();
+  const { error } = await sb.from(TABLE).delete().eq('id', id);
   if (error) throw error;
 }
-
 async function insertBatch(records) {
-  const rows = records.map(r => ({ date: r.date, place: r.place, type: r.type, rank_num: r.rank_num, score: r.score, event_name: r.event_name||'' }));
-  let inserted = [];
+  const sb = await getClient();
+  const rows = records.map(toRow);
+  const inserted = [];
   for (let i = 0; i < rows.length; i += 500) {
-    const { data, error } = await sb.from('management_games').insert(rows.slice(i, i + 500)).select();
+    const { data, error } = await sb.from(TABLE).insert(rows.slice(i, i + 500)).select(COLS);
     if (error) throw error;
-    inserted = inserted.concat(data || []);
+    inserted.push(...(data || []));
   }
   return inserted;
 }
 
-// ===== ローカル→クラウド移行 =====
-async function runMigration() {
-  const saved = localStorage.getItem(LS_MIGRATE);
-  if (!saved) { alert('移行できるローカルデータが見つかりませんでした。\niPhoneのSafariなど、以前使っていたブラウザで実行してください。'); return; }
-  let records;
-  try { records = JSON.parse(saved); } catch { alert('データの読み込みに失敗しました'); return; }
-  if (!records.length) { alert('移行するデータがありません'); return; }
-  if (!confirm(`ローカルデータ ${records.length}件 をクラウドに移行します。\nよろしいですか？`)) return;
-  showLoading(`${records.length}件を移行中...`);
-  try {
-    await insertBatch(records);
-    DATA = await fetchAll();
-    localStorage.removeItem(LS_MIGRATE);
-    hideLoading();
-    refreshFilters();
-    updateHeaderCount();
-    renderDash();
-    alert(`✅ ${records.length}件の移行が完了しました！`);
-  } catch(e) {
-    hideLoading();
-    alert('移行失敗: ' + e.message);
+// ===== 起動と同期 =====
+function setSync(message, canRetry) {
+  const el = $('sync');
+  el.hidden = !message;
+  el.textContent = message || '';
+  if (canRetry) {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = '再接続';
+    b.style.marginLeft = '8px';
+    b.onclick = sync;
+    el.appendChild(b);
   }
 }
 
-// ===== 統計 =====
-// ===== 場所チップ複数選択 =====
-function togglePlace(place) {
-  if (selectedPlaces.has(place)) selectedPlaces.delete(place);
-  else selectedPlaces.add(place);
-  document.querySelectorAll('.place-chip').forEach(c => {
-    c.classList.toggle('on', selectedPlaces.has(c.dataset.place));
-  });
-  renderDash();
+function renderData() {
+  rendered = true;
+  $('boot').hidden = true;
+  $('main').hidden = false;
+  afterChange();
 }
-function buildPlaceChips() {
-  const el = $('dp-chips'); if (!el) return;
-  el.innerHTML = '';
-  el.onclick = null;
-  places().forEach(p => {
+
+function showError(e) {
+  const boot = $('boot');
+  boot.innerHTML = '<p class="bad">接続できませんでした</p><p></p><button class="btn" onclick="sync()">再接続する</button>';
+  boot.children[1].textContent = e.message;
+}
+
+async function sync() {
+  if (rendered) setSync('最新のデータを確認中…');
+  else $('boot').textContent = '読み込み中…';
+  try {
+    for (;;) {
+      const version = dataVersion, busy = operating;
+      const rows = await fetchAll();
+      // 取得中に追加・編集があった場合は古い結果で上書きしないよう取り直す
+      if (!busy && !operating && version === dataVersion) {
+        const changed = JSON.stringify(rows) !== JSON.stringify(DATA);
+        DATA = rows;
+        if (changed || !rendered) renderData();
+        saveCache();
+        break;
+      }
+      await new Promise(done => setTimeout(done, 500));
+    }
+    setSync('');
+  } catch (e) {
+    if (rendered) setSync('接続できないため前回のデータを表示しています', true);
+    else showError(e);
+  }
+}
+
+// ===== 場所 =====
+function loadCustomPlaces() {
+  try { return JSON.parse(localStorage.getItem(LS_CUSTOM_PLACES) || '[]'); }
+  catch { return []; }
+}
+function saveCustomPlace(place) {
+  if (PLACES_PRESET.includes(place)) return;
+  const list = loadCustomPlaces();
+  if (!list.includes(place)) localStorage.setItem(LS_CUSTOM_PLACES, JSON.stringify([...list, place]));
+}
+// 実際に使った場所とカスタム登録済みの場所を出す（データ0件ならプリセット全体）
+function placeOptionHTML() {
+  const used = new Set(DATA.map(r => r.place));
+  const preset = used.size ? PLACES_PRESET.filter(p => used.has(p)) : PLACES_PRESET;
+  const names = new Set([...preset, ...loadCustomPlaces(), ...used]);
+  return [...names].map(p => optionHTML(p)).join('') + optionHTML('__custom__', 'その他...');
+}
+function syncPlaceField(prefix, focus) {
+  const value = $(prefix + '-place').value;
+  $(prefix + '-custom-wrap').hidden = value !== '__custom__';
+  const isEvent = EVENT_PLACES.has(value);
+  $(prefix + '-event-wrap').classList.toggle('is-event', isEvent);
+  if (focus && isEvent) $(prefix + '-event').focus();
+}
+function readPlace(prefix) {
+  const value = $(prefix + '-place').value;
+  return value === '__custom__' ? $(prefix + '-custom').value.trim() : value;
+}
+
+// ===== 画面の更新 =====
+function fillSelect(id, html) {
+  const el = $(id), value = el.value;
+  el.innerHTML = '<option value="all">全て</option>' + html;
+  el.value = value;
+  if (el.value !== value) el.value = 'all';
+}
+
+function refreshFilters() {
+  const places = [...new Set(DATA.map(r => r.place))].sort();
+  const months = [...new Set(DATA.map(r => r.date.slice(0,7)))].sort();
+  const years = [...new Set(months.map(m => m.slice(0,4)))];
+  fillSelect('d-year', years.map(y => optionHTML(y, y + '年')).join(''));
+  fillSelect('hm', months.map(m => optionHTML(m, monthLabel(m))).join(''));
+  fillSelect('hp', places.map(p => optionHTML(p)).join(''));
+  selectedPlaces = new Set(places.filter(p => selectedPlaces.has(p)));
+  buildPlaceChips(places);
+
+  const add = $('a-place'), current = add.value;
+  add.innerHTML = placeOptionHTML();
+  if (current && [...add.options].some(o => o.value === current)) add.value = current;
+  syncPlaceField('a');
+}
+
+function updateHeaderCount() {
+  const yonma = DATA.reduce((n, r) => n + (r.type === '四麻'), 0);
+  $('hdr-cnt').textContent = `四麻 ${yonma}・三麻 ${DATA.length - yonma}・計 ${DATA.length}件`;
+}
+
+function renderCurrent() {
+  if (tab === 'dashboard') renderDash();
+  else if (tab === 'history') renderHist();
+  else renderAdd();
+}
+
+function afterChange() {
+  DATA.sort(byDate);
+  refreshFilters();
+  updateHeaderCount();
+  renderCurrent();
+}
+
+function showTab(name) {
+  tab = name; histPage = 1;
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec-' + name));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  renderCurrent();
+}
+
+// ===== ダッシュボード =====
+function buildPlaceChips(places) {
+  const el = $('dp-chips');
+  el.textContent = '';
+  places.forEach(p => {
     const btn = document.createElement('button');
-    btn.className = 'place-chip' + (selectedPlaces.has(p) ? ' on' : '');
-    btn.dataset.place = p;
+    btn.className = 'chip';
     btn.textContent = p;
-    btn.addEventListener('click', () => togglePlace(p));
+    btn.setAttribute('aria-pressed', selectedPlaces.has(p));
+    btn.onclick = () => {
+      if (!selectedPlaces.delete(p)) selectedPlaces.add(p);
+      btn.setAttribute('aria-pressed', selectedPlaces.has(p));
+      renderDash();
+    };
     el.appendChild(btn);
   });
 }
 
-// ===== 累積平均着順チャート =====
-function setTrTab(t) {
-  trTab = t;
-  document.querySelectorAll('[data-tr-tab]').forEach(b => b.classList.toggle('on', b.dataset.trTab === t));
-  renderTrChart();
-}
-function renderTrChart() {
-  if (trChart) trChart.destroy();
-  const yr = $('d-year') ? $('d-year').value : 'all';
-  const mo = $('d-month-only') ? $('d-month-only').value : 'all';
-  const dt = $('dt') ? $('dt').value : 'all';
-  const baseData = DATA.filter(r =>
-    (dt === 'all' || (dt === 'event' ? !!r.event_name : r.type === dt)) &&
-    (yr === 'all' || r.date.startsWith(yr)) &&
-    (mo === 'all' || r.date.slice(5,7) === mo) &&
-    (selectedPlaces.size === 0 || selectedPlaces.has(r.place))
-  );
-  const ms = [...new Set(baseData.map(r => r.date.slice(0,7)))].sort();
-  // PERF-001: O(N×M)→O(N+M) プレフィックスサム
-  const byMonth = {};
-  baseData.forEach(r => {
-    const m = r.date.slice(0,7);
-    if (!byMonth[m]) byMonth[m] = {};
-    if (!byMonth[m][r.type]) byMonth[m][r.type] = {sum:0, cnt:0};
-    byMonth[m][r.type].sum += r.rank_num;
-    byMonth[m][r.type].cnt++;
-  });
-  const calc = type => {
-    let cumSum = 0, cumCnt = 0;
-    return ms.map(m => {
-      const e = byMonth[m]?.[type];
-      if (e) { cumSum += e.sum; cumCnt += e.cnt; }
-      return cumCnt > 0 ? +(cumSum/cumCnt).toFixed(2) : null;
-    });
-  };
-  const vals = calc(trTab);
-  const active = vals.filter(v => v !== null);
-  const pad = 0.1;
-  const yMin = active.length ? Math.max(1, +(Math.min(...active)-pad).toFixed(2)) : 1;
-  const yMax = active.length ? Math.min(4, +(Math.max(...active)+pad).toFixed(2)) : 4;
-  const color = trTab === '四麻' ? '#d4a843' : '#22c5b0';
-  const dash = trTab === '三麻' ? [5,3] : undefined;
-  trChart = mkChart('tr','line',{
-    labels: ms.map(m => m.slice(2,4)+'/'+parseInt(m.slice(5))),
-    datasets: [{label:trTab, data:vals, borderColor:color, backgroundColor:color+'22',
-      tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true, ...(dash?{borderDash:dash}:{})}]
-  },{animation:false,scales:{y:{reverse:true,min:yMin,max:yMax,ticks:{stepSize:0.1}}}});
+function dashFilter() {
+  const year = $('d-year').value, month = $('d-month').value;
+  return r =>
+    (year === 'all' || r.date.startsWith(year)) &&
+    (month === 'all' || r.date.slice(5,7) === month) &&
+    (selectedPlaces.size === 0 || selectedPlaces.has(r.place));
 }
 
-// ===== 電卓 =====
-let calcTarget = null;
-
-function openCalc(inputId) {
-  calcTarget = inputId;
-  const stored = parseInt($(inputId).value) || 0;
-  const hundreds = stored !== 0 ? Math.round(stored / 100) : 0;
-  setCalcDisp(String(hundreds === 0 ? '0' : hundreds));
-  $('calc-modal').style.display = 'flex';
+function changeDashType() {
+  const t = $('dt').value;
+  if (t === '四麻' || t === '三麻') markTrTab(t);
+  renderDash();
 }
 
-function setCalcDisp(val) {
-  const el = $('calc-disp');
-  el.textContent = val;
-  el.className = 'calc-disp-num' + (val.startsWith('-') ? ' neg' : '');
-  const prev = $('calc-preview');
-  if (prev) {
-    const num = parseInt(val) || 0;
-    prev.textContent = '= ' + fmt(num * 100) + '点';
-    prev.style.color = num < 0 ? 'var(--red)' : 'var(--text3)';
-  }
-}
-
-function calcClose() {
-  $('calc-modal').style.display = 'none';
-  calcTarget = null;
-}
-
-function calcDigit(d) {
-  const cur = $('calc-disp').textContent;
-  const neg = cur.startsWith('-');
-  const abs = neg ? cur.slice(1) : cur;
-  let next;
-  if (abs === '0') {
-    const digits = d.replace(/^0+/, '') || '0';
-    next = (neg ? '-' : '') + digits;
-  } else {
-    next = cur + d;
-  }
-  if (Math.abs(parseInt(next) || 0) <= 9999) {
-    setCalcDisp(next);
-  } else {
-    const el = $('calc-disp');
-    el.style.color = 'var(--red)';
-    setTimeout(() => { el.style.color = ''; }, 200);
-    if (navigator.vibrate) navigator.vibrate(50);
-  }
-}
-
-function calcSign() {
-  const cur = $('calc-disp').textContent;
-  if (cur === '0') return;
-  setCalcDisp(cur.startsWith('-') ? cur.slice(1) : '-' + cur);
-}
-
-function calcBack() {
-  const cur = $('calc-disp').textContent;
-  if (cur === '0') return;
-  const next = cur.slice(0, -1);
-  setCalcDisp((!next || next === '-') ? '0' : next);
-}
-
-function calcClear() { setCalcDisp('0'); }
-
-function calcOK() {
-  if (!calcTarget) return;
-  const val = $('calc-disp').textContent;
-  const num = parseInt(val) || 0;
-  $(calcTarget).value = num * 100;
-  calcClose();
-}
-
-// ===== 三麻時は順位を1〜3に制限 =====
-function updateRankOptions(typeId, rankId) {
-  const isSanma = $(typeId).value === '三麻';
-  const rank = $(rankId);
-  const cur = rank.value;
-  rank.innerHTML = '<option value="1">1位</option><option value="2">2位</option><option value="3">3位</option>'
-    + (isSanma ? '' : '<option value="4">4位</option>');
-  rank.value = (isSanma && cur === '4') ? '3' : cur;
-}
-
-function months() { return [...new Set(DATA.map(r => r.date.slice(0,7)))].sort(); }
-function places() { return [...new Set(DATA.map(r => r.place))].sort(); }
-function stats(d) {
-  if (!d.length) return {total:0,avg:0,savg:0,r1:0,r2:0,r3:0,r4:0};
-  const n=d.length, avg=d.reduce((s,r)=>s+r.rank_num,0)/n, savg=d.reduce((s,r)=>s+r.score,0)/n;
-  return {total:n,avg,savg,r1:d.filter(r=>r.rank_num===1).length,r2:d.filter(r=>r.rank_num===2).length,r3:d.filter(r=>r.rank_num===3).length,r4:d.filter(r=>r.rank_num===4).length};
-}
-function rdist(id, s) {
-  const counts=[s.r1,s.r2,s.r3,s.r4], n=s.total, max=Math.max(...counts,1);
-  const colors=['#EF9F27','#888780','#F0997B','#7aadff'], labs=['1位','2位','3位','4位'];
-  const BAR_MAX = 72;
-  $(id).innerHTML =
-    `<div style="display:flex;gap:8px;align-items:flex-end;padding-top:24px;margin-bottom:4px">` +
-    counts.map((c,i) => {
-      const pct = n ? Math.round(c/n*100) : 0;
-      const bh = Math.round(c/max*BAR_MAX) + 4;
-      return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
-        <div style="font-size:12px;font-weight:700;color:${colors[i]}">${pct}%</div>
-        <div style="width:100%;height:${bh}px;background:${colors[i]};border-radius:4px 4px 0 0"></div>
-        <div style="font-size:10px;color:var(--text2)">${labs[i]}</div>
-        <div style="font-size:11px;font-weight:600">${c}回</div>
-      </div>`;
-    }).join('') + `</div>`;
-}
-const CHART_DEFAULTS = {
-  color: '#90a8c0',
-  grid: { color: 'rgba(255,255,255,0.07)' },
-  ticks: { color: '#90a8c0' }
-};
-function mkChart(id, type, data, opts) {
-  const c = $('c-'+id); if (!c || !window.Chart) return null;
-  const scaleDefaults = { grid: CHART_DEFAULTS.grid, ticks: CHART_DEFAULTS.ticks };
-  const baseOpts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:scaleDefaults, y:scaleDefaults} };
-  return new Chart(c, {type, data, options:{...baseOpts,...opts, scales:{...baseOpts.scales,...(opts.scales||{})}}});
-}
-function metHTML(s) {
-  return `
-    <div class="mt"><div class="mt-l">総対局数</div><div class="mt-v">${s.total}</div></div>
-    <div class="mt"><div class="mt-l">平均着順</div><div class="mt-v ${s.avg<=2.34?'g':s.avg>=2.7?'r':''}">${s.avg.toFixed(2)}</div></div>
-    <div class="mt"><div class="mt-l">持ち点平均</div><div class="mt-v">${fmt(Math.round(s.savg))}</div></div>`;
-}
-function scoreCell(score) { return `<td class="${score>=25000?'g':'r'}">${fmt(score)}</td>`; }
-function rowHTML(r, editable=false) {
-  const acts = editable
-    ? `<td style="white-space:nowrap"><button class="act-btn" title="編集" onclick="openEdit(${r.id})">✏️</button><button class="act-btn" title="削除" onclick="deleteRecord(${r.id})">🗑</button></td>`
-    : '';
-  const evBadge = r.event_name ? ` <span class="ev-tag">${r.event_name}</span>` : '';
-  return `<tr><td style="white-space:nowrap">${r.date.slice(5)}${evBadge}</td><td>${r.place}</td><td style="font-size:11px">${r.type}</td><td><span class="bk b${r.rank_num}">${r.rank_num}</span></td>${scoreCell(r.score)}${acts}</tr>`;
-}
-function updateHeaderCount() {
-  const el = $('hdr-cnt');
-  if (el) el.textContent = `四麻${DATA.filter(r=>r.type==='四麻').length}件・三麻${DATA.filter(r=>r.type==='三麻').length}件・計${DATA.length}件`;
-}
-
-// ===== 描画 =====
 function renderDash() {
-  const t=$('dt').value;
-  const yr=$('d-year')?$('d-year').value:'all';
-  const mo=$('d-month-only')?$('d-month-only').value:'all';
-  let d = DATA.filter(r =>
-    (t==='all'||(t==='event'?!!r.event_name:r.type===t)) &&
-    (yr==='all'||r.date.startsWith(yr)) &&
-    (mo==='all'||r.date.slice(5,7)===mo) &&
-    (selectedPlaces.size===0||selectedPlaces.has(r.place))
-  );
-  // 期間表示
-  const periodEl = $('dm-period');
-  if (periodEl) {
-    if (d.length) {
-      const dates = d.map(r=>r.date).sort();
-      const f=dates[0], l=dates[dates.length-1];
-      const fmt2 = s => s.slice(0,4)+'年'+parseInt(s.slice(5,7))+'月'+parseInt(s.slice(8,10))+'日';
-      const evCount = d.filter(r=>r.event_name).length;
-      const evStr = evCount ? ` ／ 大会・イベント ${evCount}件` : '';
-      periodEl.innerHTML = `<strong>${fmt2(f)} 〜 ${fmt2(l)}</strong><span style="color:var(--text3)">${d.length}件${evStr}</span>`;
-    } else {
-      periodEl.innerHTML = '<span style="color:var(--text3)">データなし</span>';
-    }
+  const type = $('dt').value, match = dashFilter();
+  const d = DATA.filter(r => match(r) && (type === 'all' || (type === 'event' ? !!r.event_name : r.type === type)));
+
+  const counts = [0, 0, 0, 0];
+  let rankSum = 0, scoreSum = 0, events = 0;
+  for (const r of d) {
+    counts[r.rank_num - 1]++;
+    rankSum += r.rank_num;
+    scoreSum += r.score;
+    if (r.event_name) events++;
   }
-  const s=stats(d);
-  $('dm').innerHTML = metHTML(s);
-  rdist('dr', s);
+  const n = d.length, avg = n ? rankSum / n : 0;
+
+  const day = s => `${+s.slice(0,4)}年${+s.slice(5,7)}月${+s.slice(8,10)}日`;
+  $('dm-period').textContent = n
+    ? `${day(d[0].date)} 〜 ${day(d[n-1].date)}` + (events ? `（大会・イベント ${events}件）` : '')
+    : 'データなし';
+
+  const tone = !n ? '' : avg <= 2.34 ? 'good' : avg >= 2.7 ? 'bad' : '';
+  $('dm').innerHTML =
+    `<div class="stat"><span>平均着順</span><b class="${tone}">${n ? avg.toFixed(2) : '–'}</b></div>` +
+    `<div class="stat"><span>対局数</span><b>${fmt(n)}</b></div>` +
+    `<div class="stat"><span>平均持ち点</span><b>${n ? fmt(Math.round(scoreSum / n)) : '–'}</b></div>`;
+
+  const ranks = type === '三麻' ? 3 : 4;
+  const max = Math.max(1, ...counts);
+  $('dr').innerHTML = counts.slice(0, ranks).map((c, i) =>
+    `<div class="dist-row${i === ranks - 1 ? ' last' : ''}"><span>${i+1}位</span>` +
+    `<i><b style="width:${c / max * 100}%"></b></i>` +
+    `<span>${n ? Math.round(c / n * 100) : 0}%</span><span>${c}回</span></div>`
+  ).join('');
+
   renderTrChart();
 }
-function renderHist() {
-  const t=$('ht').value, p=$('hp').value, m=$('hm').value, r=$('hr').value;
-  const sf=$('hs-from')?$('hs-from').value:'', st=$('hs-to')?$('hs-to').value:'';
-  const fd=DATA.filter(x=>
-    (t==='all'||x.type===t) &&
-    (p==='all'||x.place===p) &&
-    (m==='all'||x.date.startsWith(m)) &&
-    (r==='all'||x.rank_num===parseInt(r)) &&
-    (!sf||x.date>=sf) &&
-    (!st||x.date<=st)
-  ).slice().reverse();
-  const tp=Math.ceil(fd.length/PAGE);
-  if(histPage>tp) histPage=Math.max(1,tp);
-  const pg=fd.slice((histPage-1)*PAGE, histPage*PAGE);
-  $('ht-wrap').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th style="width:60px">日付</th><th>場所</th><th style="width:44px">種別</th><th style="width:40px">順位</th><th style="width:90px">持ち点</th><th style="width:52px"></th></tr></thead><tbody>${pg.map(r=>rowHTML(r,true)).join('')||'<tr><td colspan="6" style="text-align:center;color:#aaa;padding:20px">データなし</td></tr>'}</tbody></table></div>`;
-  $('ht-pg').innerHTML = `<button class="pb" onclick="histPage--;renderHist()" ${histPage<=1?'disabled':''}>←</button><span>${histPage}/${tp||1}ページ（${fd.length}件）</span><button class="pb" onclick="histPage++;renderHist()" ${histPage>=tp?'disabled':''}>→</button>`;
+
+// ===== 累積平均着順グラフ =====
+function markTrTab(t) {
+  trTab = t;
+  document.querySelectorAll('[data-tr-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.trTab === t));
 }
-function renderAdd() {
-  const rows = DATA.slice(-10).reverse().map(r=>rowHTML(r,false)).join('');
-  $('add-rec').innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>日付</th><th>場所</th><th>種別</th><th>順位</th><th>持ち点</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+function setTrTab(t) { markTrTab(t); renderTrChart(); }
+
+function renderTrChart() {
+  const eventOnly = $('dt').value === 'event', match = dashFilter();
+  const points = [];
+  let sum = 0, count = 0;
+  for (const r of DATA) {   // DATAは日付順
+    if (r.type !== trTab || (eventOnly && !r.event_name) || !match(r)) continue;
+    sum += r.rank_num; count++;
+    const m = r.date.slice(0,7);
+    const last = points[points.length - 1];
+    if (last && last.m === m) last.v = sum / count;
+    else points.push({ m, v: sum / count });
+  }
+
+  const box = $('tr');
+  if (!points.length) {
+    trPlot = null;
+    box.innerHTML = '<p class="empty">データなし</p>';
+    $('tr-read').textContent = '';
+    return;
+  }
+
+  const W = box.clientWidth || 600, H = 180, L = 34, R = 8, T = 8, B = 22;
+  const values = points.map(p => p.v);
+  let lo = Math.max(1, Math.min(...values) - 0.1), hi = Math.min(4, Math.max(...values) + 0.1);
+  if (hi - lo < 0.2) { lo = Math.max(1, lo - 0.1); hi = lo + 0.2; }
+  const step = [0.05, 0.1, 0.2, 0.25, 0.5, 1].find(s => (hi - lo) / s <= 5) || 1;
+  const x = i => points.length === 1 ? (L + W - R) / 2 : L + i / (points.length - 1) * (W - L - R);
+  const y = v => T + (v - lo) / (hi - lo) * (H - T - B);   // 上ほど良い着順
+
+  let svg = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
+    svg += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="0" y="${y(v)+4}">${v.toFixed(2)}</text>`;
+  }
+  const every = Math.ceil(points.length / 6);
+  points.forEach((p, i) => {
+    if ((points.length - 1 - i) % every) return;
+    const anchor = points.length === 1 ? 'middle' : i === points.length - 1 ? 'end' : i === 0 ? 'start' : 'middle';
+    svg += `<text x="${x(i)}" y="${H-6}" text-anchor="${anchor}">${p.m.slice(2,4)}/${+p.m.slice(5)}</text>`;
+  });
+  svg += `<polyline class="line" points="${points.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')}"/>`;
+  if (points.length <= 36) svg += points.map((p, i) => `<circle class="dot" cx="${x(i)}" cy="${y(p.v)}" r="2.5"/>`).join('');
+  svg += '<circle class="cursor" r="4.5"/>';
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${trTab}の累積平均着順">${svg}</svg>`;
+
+  trPlot = { points, x, y, W };
+  readTr(points.length - 1);
 }
 
-// ===== CRUD =====
+function readTr(i) {
+  const p = trPlot.points[i];
+  const cursor = $('tr').querySelector('.cursor');
+  cursor.setAttribute('cx', trPlot.x(i));
+  cursor.setAttribute('cy', trPlot.y(p.v));
+  $('tr-read').textContent = `${monthLabel(p.m)}時点　${p.v.toFixed(2)}`;
+}
+
+function pointTr(event) {
+  if (!trPlot) return;
+  const rect = $('tr').getBoundingClientRect();
+  const at = (event.clientX - rect.left) / rect.width * trPlot.W;
+  let best = 0;
+  trPlot.points.forEach((_, i) => { if (Math.abs(trPlot.x(i) - at) < Math.abs(trPlot.x(best) - at)) best = i; });
+  readTr(best);
+}
+
+// ===== 一覧 =====
+const ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
+const ICON_DELETE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+
+function rowHTML(r, editable) {
+  const last = r.type === '三麻' ? 3 : 4;
+  const rankClass = r.rank_num === 1 ? ' top' : r.rank_num === last ? ' last' : '';
+  const acts = editable
+    ? `<td class="acts"><button class="act" aria-label="編集" onclick="openEdit(${r.id})">${ICON_EDIT}</button><button class="act" aria-label="削除" onclick="deleteRecord(${r.id})">${ICON_DELETE}</button></td>`
+    : '';
+  const event = r.event_name ? `<span class="ev">${esc(r.event_name)}</span>` : '';
+  return `<tr><td class="num">${esc(r.date.slice(5))}</td><td>${esc(r.place)}${event}</td><td class="type">${esc(r.type)}</td>` +
+    `<td class="rank num c${rankClass}">${r.rank_num}</td><td class="num r${r.score < 25000 ? ' bad' : ''}">${fmt(r.score)}</td>${acts}</tr>`;
+}
+function tableHTML(rows, editable) {
+  const body = rows.map(r => rowHTML(r, editable)).join('') ||
+    `<tr><td class="empty" colspan="${editable ? 6 : 5}">データなし</td></tr>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>日付</th><th>場所</th><th>種別</th><th class="c">順位</th><th class="r">持ち点</th>${editable ? '<th></th>' : ''}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// ===== 対局履歴 =====
+function filterHist() { histPage = 1; renderHist(); }
+function pickHistMonth() {
+  if ($('hm').value !== 'all') { $('hs-from').value = ''; $('hs-to').value = ''; }
+  filterHist();
+}
+function pickHistRange(input) {
+  if (input.value) $('hm').value = 'all';
+  filterHist();
+}
+function goPage(delta) { histPage += delta; renderHist(); }
+
+function renderHist() {
+  const t = $('ht').value, p = $('hp').value, m = $('hm').value, r = $('hr').value;
+  const from = $('hs-from').value, to = $('hs-to').value;
+  const rows = DATA.filter(x =>
+    (t === 'all' || x.type === t) &&
+    (p === 'all' || x.place === p) &&
+    (m === 'all' || x.date.startsWith(m)) &&
+    (r === 'all' || x.rank_num === +r) &&
+    (!from || x.date >= from) &&
+    (!to || x.date <= to)
+  ).reverse();
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  histPage = Math.min(Math.max(1, histPage), pages);
+  $('ht-wrap').innerHTML = tableHTML(rows.slice((histPage-1) * PAGE, histPage * PAGE), true);
+  $('ht-pg').innerHTML =
+    `<button class="btn" onclick="goPage(-1)" ${histPage <= 1 ? 'disabled' : ''}>前へ</button>` +
+    `<span class="num">${histPage} / ${pages}ページ（${rows.length}件）</span>` +
+    `<button class="btn" onclick="goPage(1)" ${histPage >= pages ? 'disabled' : ''}>次へ</button>`;
+}
+
+function renderAdd() {
+  $('add-rec').innerHTML = tableHTML(DATA.slice(-10).reverse(), false);
+}
+
+// ===== 追加・編集・削除（先に画面へ反映し、失敗したら戻す） =====
+let addOkTimer = null, addErrTimer = null;
+
 async function doAdd() {
   if (operating) return;
-  const date=$('a-date').value, plEl=$('a-place');
-  const place=plEl.value==='__custom__'?$('a-custom').value.trim():plEl.value;
-  const type=$('a-type').value, rn=parseInt($('a-rank').value), score=parseInt($('a-score').value)||0;
-  const event_name=($('a-event')?$('a-event').value.trim():'');
-  if (!date||!place) { alert('日付と場所を入力してください'); return; }
-  // 楽観的更新: 先にUIを反映
-  const tempId = -(performance.now() * 1000 | 0);
-  DATA.push({id:tempId, date, place, type, rank_num:rn, score, event_name});
-  DATA.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-  if (plEl.value === '__custom__') { saveCustomPlace(place); refreshAddPlaceSelect(place); }
-  $('a-score').value='';
-  $('add-ok').style.display='block';
-  setTimeout(()=>$('add-ok').style.display='none', 2500);
-  renderAdd(); refreshFilters(); updateHeaderCount();
-  // バックグラウンドで保存
-  operating=true;
-  const btn=$('add-submit-btn');
-  btn.disabled=true;
+  const date = $('a-date').value, place = readPlace('a');
+  if (!date || !place) { alert('日付と場所を入力してください'); return; }
+  const rec = {
+    date, place, type: $('a-type').value, rank_num: +$('a-rank').value,
+    score: parseInt($('a-score').value) || 0, event_name: $('a-event').value.trim()
+  };
+  const temp = { ...rec, id: 2 ** 52 + (++tempSeq), pending: true };
+  const isCustom = $('a-place').value === '__custom__';
+
+  operating = true; dataVersion++;
+  DATA.push(temp);
+  if (isCustom) saveCustomPlace(place);
+  afterChange();
+  if (isCustom) { $('a-place').value = place; syncPlaceField('a'); $('a-custom').value = ''; }
+  $('a-score').value = '';
+  $('add-err').hidden = true;
+  $('add-ok').hidden = false;
+  clearTimeout(addOkTimer);
+  addOkTimer = setTimeout(() => { $('add-ok').hidden = true; }, 2500);
+  const btn = $('add-submit-btn');
+  btn.disabled = true;
+
   try {
-    const rec = await insertOne({date, place, type, rank_num:rn, score, event_name});
-    const idx=DATA.findIndex(x=>x.id===tempId);
-    if(idx!==-1) DATA[idx]=rec;
-  } catch(e) {
-    DATA=DATA.filter(x=>x.id!==tempId);
-    $('add-ok').style.display='none';
-    renderAdd(); refreshFilters(); updateHeaderCount();
-    const err=$('add-err'); if(err){err.textContent='⚠ 追加失敗: '+e.message;err.style.display='block';setTimeout(()=>err.style.display='none',4000);}
+    const saved = await insertOne(rec);
+    DATA = DATA.map(r => r === temp ? saved : r);
+  } catch (e) {
+    DATA = DATA.filter(r => r !== temp);
+    $('add-ok').hidden = true;
+    $('add-err').textContent = '追加できませんでした: ' + e.message;
+    $('add-err').hidden = false;
+    clearTimeout(addErrTimer);
+    addErrTimer = setTimeout(() => { $('add-err').hidden = true; }, 6000);
+  } finally {
+    operating = false; btn.disabled = false;
+    afterChange(); saveCache();
   }
-  finally { btn.disabled=false; operating=false; }
-}
-
-function toggleCustom() {
-  $('a-custom-wrap').style.display=$('a-place').value==='__custom__'?'flex':'none';
-  const isEv = EVENT_PLACES.has($('a-place').value);
-  const evWrap=$('a-event-wrap');
-  if(evWrap) { evWrap.style.borderColor=isEv?'var(--blue)':''; evWrap.style.background=isEv?'rgba(212,168,67,.07)':''; }
-  if(isEv && $('a-event')) setTimeout(()=>$('a-event').focus(), 50);
-}
-function toggleEditCustom() {
-  $('e-custom-wrap').style.display=$('e-place').value==='__custom__'?'flex':'none';
-  const isEv = EVENT_PLACES.has($('e-place').value);
-  const evWrap=$('e-event-wrap');
-  if(evWrap) { evWrap.style.borderColor=isEv?'var(--blue)':''; evWrap.style.background=isEv?'rgba(212,168,67,.07)':''; }
-  if(isEv && $('e-event')) setTimeout(()=>$('e-event').focus(), 50);
-}
-
-function refreshFilters() {
-  const ps=places(), ms=months();
-  ['hp'].forEach(id=>{ const el=$(id); if(!el) return; const v=el.value; el.innerHTML='<option value="all">全て</option>'+ps.map(p=>`<option>${p}</option>`).join(''); el.value=v; });
-  buildPlaceChips();
-  const hm=$('hm'); if(hm){ const v=hm.value; hm.innerHTML='<option value="all">全て</option>'+ms.map(m=>`<option value="${m}">${m.slice(0,4)}年${parseInt(m.slice(5))}月</option>`).join(''); hm.value=v; }
-  const dy=$('d-year'); if(dy){ const v=dy.value; dy.innerHTML='<option value="all">全て</option>'+[...new Set(DATA.map(r=>r.date.slice(0,4)))].sort().map(y=>`<option value="${y}">${y}年</option>`).join(''); dy.value=v; }
 }
 
 function openEdit(id) {
-  const r=DATA.find(x=>x.id===id); if(!r) return;
-  editingId=id;
+  const r = DATA.find(x => x.id === id);
+  if (!r || r.pending) return;
+  editingId = id;
   $('e-place').innerHTML = placeOptionHTML();
-  $('e-date').value=r.date;
-  const isPreset=new Set([...DATA.map(x=>x.place),...loadCustomPlaces()]).has(r.place);
-  $('e-place').value=isPreset?r.place:'__custom__';
-  $('e-custom').value=isPreset?'':r.place;
-  $('e-custom-wrap').style.display=isPreset?'none':'flex';
-  $('e-type').value=r.type; updateRankOptions('e-type','e-rank'); $('e-rank').value=r.rank_num; $('e-score').value=r.score;
-  $('e-event').value=r.event_name||'';
-  toggleEditCustom();
+  $('e-place').value = r.place;
+  $('e-custom').value = '';
+  $('e-date').value = r.date;
+  $('e-type').value = r.type;
+  updateRankOptions('e-type', 'e-rank');
+  $('e-rank').value = r.rank_num;
+  $('e-score').value = r.score;
+  $('e-event').value = r.event_name || '';
+  syncPlaceField('e');
   $('edit-modal').classList.add('on');
 }
-function closeEditModal() { editingId=null; $('edit-modal').classList.remove('on'); }
+function closeEditModal() { editingId = null; $('edit-modal').classList.remove('on'); }
 
 async function saveEdit() {
-  if (operating || editingId===null) return;
-  const idx=DATA.findIndex(x=>x.id===editingId); if(idx===-1) return;
-  const date=$('e-date').value;
-  const place=$('e-place').value==='__custom__'?$('e-custom').value.trim():$('e-place').value;
-  const type=$('e-type').value, rank_num=parseInt($('e-rank').value), score=parseInt($('e-score').value)||0;
-  const event_name=($('e-event')?$('e-event').value.trim():'');
-  if (!date||!place) { alert('日付と場所を入力してください'); return; }
-  const savedId=editingId, prev={...DATA[idx]};
-  // 楽観的更新: 先にUIを反映してモーダルを閉じる
-  DATA[idx]={...DATA[idx],date,place,type,rank_num,score,event_name};
-  closeEditModal(); renderHist();
-  if(tab==='dashboard') renderDash();
-  refreshFilters(); updateHeaderCount();
-  // バックグラウンドで保存
-  operating=true;
+  if (operating || editingId === null) return;
+  const prev = DATA.find(x => x.id === editingId);
+  if (!prev) return;
+  const date = $('e-date').value, place = readPlace('e');
+  if (!date || !place) { alert('日付と場所を入力してください'); return; }
+  const next = {
+    ...prev, date, place, type: $('e-type').value, rank_num: +$('e-rank').value,
+    score: parseInt($('e-score').value) || 0, event_name: $('e-event').value.trim()
+  };
+  if ($('e-place').value === '__custom__') saveCustomPlace(place);
+
+  operating = true; dataVersion++;
+  DATA = DATA.map(r => r.id === next.id ? next : r);
+  closeEditModal();
+  afterChange();
   try {
-    await updateOne(savedId,{date,place,type,rank_num,score,event_name});
-  } catch(e) {
-    DATA[idx]=prev;
-    renderHist(); if(tab==='dashboard') renderDash();
-    refreshFilters(); updateHeaderCount();
-    alert('更新失敗: '+e.message);
+    await updateOne(next.id, next);
+  } catch (e) {
+    DATA = DATA.map(r => r.id === prev.id ? prev : r);
+    afterChange();
+    alert('更新できませんでした: ' + e.message);
+  } finally {
+    operating = false; saveCache();
   }
-  finally { operating=false; }
 }
 
 async function deleteRecord(id) {
   if (operating) return;
-  if (!confirm('このデータを削除しますか？')) return;
-  const rec=DATA.find(x=>x.id===id);
-  const recIdx=DATA.indexOf(rec);
-  // 楽観的更新: 先にUIから除去
-  DATA=DATA.filter(x=>x.id!==id);
-  if(editingId===id) closeEditModal();
-  renderHist(); if(tab==='dashboard') renderDash();
-  refreshFilters(); updateHeaderCount();
-  // バックグラウンドで削除
-  operating=true;
+  const rec = DATA.find(x => x.id === id);
+  if (!rec || !confirm('このデータを削除しますか？')) return;
+
+  operating = true; dataVersion++;
+  DATA = DATA.filter(x => x.id !== id);
+  if (editingId === id) closeEditModal();
+  afterChange();
   try {
     await deleteOne(id);
-  } catch(e) {
-    DATA.splice(recIdx,0,rec);
-    DATA.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-    renderHist(); if(tab==='dashboard') renderDash();
-    refreshFilters(); updateHeaderCount();
-    alert('削除失敗: '+e.message);
+  } catch (e) {
+    DATA.push(rec);
+    afterChange();
+    alert('削除できませんでした: ' + e.message);
+  } finally {
+    operating = false; saveCache();
   }
-  finally { operating=false; }
 }
-function deleteFromEdit() { if(editingId!==null) deleteRecord(editingId); }
+function deleteFromEdit() { if (editingId !== null) deleteRecord(editingId); }
 
-// ===== CSV テキストインポート =====
-let csvRows = [];
+// ===== テキスト一括追加 =====
+function setCsvStatus(message, isError) {
+  const el = $('csv-status');
+  el.hidden = !message;
+  el.textContent = message;
+  el.className = isError ? 'status error' : 'status';
+}
 
 function parseCSV() {
   const text = $('csv-input').value.trim();
-  const statusEl = $('csv-status');
-  statusEl.style.display = 'block';
-  $('csv-preview').style.display = 'none';
-  $('csv-confirm').style.display = 'none';
+  $('csv-preview').hidden = true;
+  $('csv-confirm').hidden = true;
   csvRows = [];
-  if (!text) { statusEl.className='ustatus error'; statusEl.textContent='⚠ データを入力してください'; return; }
+  if (!text) { setCsvStatus('データを入力してください', true); return; }
 
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
   const errors = [];
-  const curYear = new Date().getFullYear();
-
-  for (const line of lines) {
-    if (/^(日付|date)/i.test(line)) continue; // ヘッダー行スキップ
-    const parts = line.split(/[,，\t]/);
+  const year = new Date().getFullYear();
+  for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
+    if (/^(日付|date)/i.test(line)) continue;   // ヘッダー行
+    const parts = line.split(/[,，\t]/).map(p => p.trim());
     if (parts.length < 5) { errors.push(line); continue; }
-    let [date, place, type, rank, score, event_name=''] = parts.map(p => p.trim());
-    // 日付: MM-DD → YYYY-MM-DD に補完
-    if (/^\d{2}-\d{2}$/.test(date)) date = `${curYear}-${date}`;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { errors.push(line); continue; }
-    // 種別の表記ゆれを吸収
+    let [date, place, type, rank, score, event_name = ''] = parts;
+    if (/^\d{2}-\d{2}$/.test(date)) date = `${year}-${date}`;
     if (/^(4|四|yon)/i.test(type)) type = '四麻';
     else if (/^(3|三|san)/i.test(type)) type = '三麻';
-    if (type !== '四麻' && type !== '三麻') { errors.push(line); continue; }
-    const rank_num = parseInt(rank);
-    const scoreNum = parseInt(score);
-    const maxRank = type === '三麻' ? 3 : 4;
-    if (!place || rank_num < 1 || rank_num > maxRank || isNaN(scoreNum)) { errors.push(line); continue; }
+    const rank_num = parseInt(rank), scoreNum = parseInt(score);
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && place && (type === '四麻' || type === '三麻') &&
+      rank_num >= 1 && rank_num <= (type === '三麻' ? 3 : 4) && !isNaN(scoreNum);
+    if (!ok) { errors.push(line); continue; }
     csvRows.push({ date, place, type, rank_num, score: scoreNum, event_name });
   }
 
-  if (csvRows.length === 0) {
-    statusEl.className='ustatus error';
-    statusEl.textContent=`⚠ 有効なデータが見つかりませんでした${errors.length?'\nエラー行: '+errors.slice(0,3).join(' / '):''}`;
+  if (!csvRows.length) {
+    setCsvStatus('有効なデータが見つかりませんでした' + (errors.length ? `（例: ${errors.slice(0,3).join(' / ')}）` : ''), true);
     return;
   }
-  statusEl.className='ustatus success';
-  statusEl.textContent=`✅ ${csvRows.length}件を検出${errors.length?' （'+errors.length+'行はスキップ）':''}`;
-  const tbody = csvRows.map(r=>rowHTML(r,false)).join('');
-  $('csv-preview').style.display='block';
-  $('csv-preview').innerHTML=`<div class="preview-wrap"><table><thead><tr><th>日付</th><th>場所</th><th>種別</th><th>順位</th><th>持ち点</th></tr></thead><tbody>${tbody}</tbody></table></div>`;
-  $('csv-confirm').style.display='flex';
+  setCsvStatus(`${csvRows.length}件を検出` + (errors.length ? `（${errors.length}行は読み取れないためスキップ）` : ''));
+  $('csv-preview').innerHTML = tableHTML(csvRows, false);
+  $('csv-preview').hidden = false;
+  $('csv-confirm').hidden = false;
 }
+
+const recordKey = r => JSON.stringify([r.date, r.place, r.type, r.rank_num, r.score, r.event_name || '']);
 
 async function importCSV() {
   if (!csvRows.length || operating) return;
-  // BUG-004: 既存データと完全一致する行を除外して重複防止
-  const toInsert = csvRows.filter(r => !DATA.some(d =>
-    d.date===r.date && d.place===r.place && d.type===r.type &&
-    d.rank_num===r.rank_num && d.score===r.score && (d.event_name||'')===(r.event_name||'')
-  ));
+  const existing = new Set(DATA.map(recordKey));
+  const toInsert = csvRows.filter(r => !existing.has(recordKey(r)));
   const skipped = csvRows.length - toInsert.length;
-  if (toInsert.length === 0) {
-    $('csv-status').className='ustatus error';
-    $('csv-status').textContent='⚠ 全件が既存データと重複するためスキップしました';
-    return;
-  }
-  operating=true;
-  const added = toInsert.length;
+  if (!toInsert.length) { setCsvStatus('全件が登録済みのため追加しませんでした', true); return; }
+
+  operating = true; dataVersion++;
   const btn = $('csv-import-btn');
-  btn.disabled=true; btn.textContent='追加中...';
+  btn.disabled = true; btn.textContent = '追加中…';
   try {
-    const inserted = await insertBatch(toInsert);
-    // BUG-101: 実DBのidを含むレコードを反映する（偽idのままだと編集・削除がサーバー側で失敗する）
-    inserted.forEach(r => DATA.push(r));
-    DATA.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
-    csvRows=[];
-    $('csv-input').value='';
-    $('csv-preview').style.display='none';
-    $('csv-confirm').style.display='none';
-    $('csv-status').className='ustatus success';
-    $('csv-status').textContent=`✅ ${added}件を追加しました（合計${DATA.length}件）${skipped?' ・重複'+skipped+'件スキップ':''}`;
-    renderAdd(); refreshFilters(); updateHeaderCount();
-  } catch(e) {
-    $('csv-status').className='ustatus error';
-    $('csv-status').textContent='追加失敗: '+e.message;
-  } finally { btn.disabled=false; btn.textContent='✓ このデータを追加する'; operating=false; }
+    DATA.push(...await insertBatch(toInsert));
+    cancelCSV();
+    setCsvStatus(`${toInsert.length}件を追加しました` + (skipped ? `（登録済み${skipped}件はスキップ）` : ''));
+    afterChange(); saveCache();
+  } catch (e) {
+    setCsvStatus('追加できませんでした: ' + e.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'このデータを追加する';
+    operating = false;
+  }
 }
 function cancelCSV() {
-  csvRows=[];
-  $('csv-input').value='';
-  $('csv-preview').style.display='none';
-  $('csv-confirm').style.display='none';
-  $('csv-status').style.display='none';
+  csvRows = [];
+  $('csv-input').value = '';
+  $('csv-preview').hidden = true;
+  $('csv-confirm').hidden = true;
+  setCsvStatus('');
 }
 
+// ===== ローカル→クラウド移行 =====
+async function runMigration() {
+  let records;
+  try { records = JSON.parse(localStorage.getItem(LS_MIGRATE)); } catch { records = null; }
+  if (!records || !records.length) { alert('移行できるデータがありません'); return; }
+  if (operating || !confirm(`ローカルデータ ${records.length}件をクラウドに移行します。よろしいですか？`)) return;
+  operating = true; dataVersion++;
+  setSync(`${records.length}件を移行中…`);
+  try {
+    await insertBatch(records);
+    localStorage.removeItem(LS_MIGRATE);
+    $('migrate').hidden = true;
+    DATA = await fetchAll();
+    afterChange(); saveCache();
+    setSync('');
+    alert(`${records.length}件の移行が完了しました`);
+  } catch (e) {
+    setSync('');
+    alert('移行できませんでした: ' + e.message);
+  } finally {
+    operating = false;
+  }
+}
 
-// ===== タブ =====
-function showTab(name){
-  tab=name; histPage=1;
-  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
-  $('sec-'+name).classList.add('on'); $('tab-'+name).classList.add('on');
-  if(name==='dashboard') renderDash();
-  else if(name==='history') renderHist();
-  else if(name==='add') renderAdd();
+// ===== 電卓（下2桁は00固定） =====
+function openCalc(inputId) {
+  calcTarget = inputId;
+  setCalcDisp(String(Math.round((parseInt($(inputId).value) || 0) / 100)));
+  $('calc-modal').classList.add('on');
+}
+function setCalcDisp(val) {
+  const el = $('calc-disp');
+  el.textContent = val;
+  el.className = val.startsWith('-') ? 'neg' : '';
+  $('calc-preview').textContent = `= ${fmt((parseInt(val) || 0) * 100)}点`;
+}
+function calcClose() { $('calc-modal').classList.remove('on'); calcTarget = null; }
+function calcDigit(d) {
+  const cur = $('calc-disp').textContent;
+  const neg = cur.startsWith('-');
+  const abs = neg ? cur.slice(1) : cur;
+  const next = abs === '0' ? (neg ? '-' : '') + (d.replace(/^0+/, '') || '0') : cur + d;
+  if (Math.abs(parseInt(next) || 0) <= 9999) { setCalcDisp(next); return; }
+  const box = $('calc-box');
+  box.classList.add('over');
+  setTimeout(() => box.classList.remove('over'), 200);
+  if (navigator.vibrate) navigator.vibrate(50);
+}
+function calcSign() {
+  const cur = $('calc-disp').textContent;
+  if (cur !== '0') setCalcDisp(cur.startsWith('-') ? cur.slice(1) : '-' + cur);
+}
+function calcBack() {
+  const next = $('calc-disp').textContent.slice(0, -1);
+  setCalcDisp(!next || next === '-' ? '0' : next);
+}
+function calcClear() { setCalcDisp('0'); }
+function calcOK() {
+  if (!calcTarget) return;
+  $(calcTarget).value = (parseInt($('calc-disp').textContent) || 0) * 100;
+  calcClose();
+}
+
+// 三麻は順位を1〜3に制限
+function updateRankOptions(typeId, rankId) {
+  const isSanma = $(typeId).value === '三麻';
+  const rank = $(rankId), cur = rank.value;
+  rank.innerHTML = [1,2,3,4].slice(0, isSanma ? 3 : 4).map(n => optionHTML(String(n), n + '位')).join('');
+  rank.value = isSanma && cur === '4' ? '3' : cur;
 }
 
 // ===== 初期化 =====
-async function init(){
-  showLoading('データを読み込み中...');
-  try {
-    DATA = await fetchAll();
-  } catch(e) {
-    hideLoading();
-    $('root').innerHTML=`<div style="padding:40px 20px;text-align:center"><p style="color:var(--red);font-size:15px;margin-bottom:8px">⚠ 接続エラー</p><p style="font-size:12px;color:var(--text2)">${e.message}</p><p style="font-size:11px;color:var(--text3);margin-top:8px">SUPABASE_URL / SUPABASE_KEY を確認してください</p><button onclick="init()" style="margin-top:16px;padding:10px 24px;background:var(--blue);color:#141d2b;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font)">再接続する</button></div>`;
-    return;
-  }
+function init() {
+  $('d-month').insertAdjacentHTML('beforeend',
+    Array.from({ length: 12 }, (_, i) => optionHTML(String(i+1).padStart(2, '0'), `${i+1}月`)).join(''));
+  $('a-date').value = localToday();
+  $('migrate').hidden = !localStorage.getItem(LS_MIGRATE);
+  $('tr').addEventListener('pointerdown', pointTr);
+  $('tr').addEventListener('pointermove', pointTr);
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (rendered && tab === 'dashboard') renderTrChart(); }, 150);
+  });
 
-  const ps=places(), ms=months();
-  const yn=DATA.filter(r=>r.type==='四麻').length, sn=DATA.filter(r=>r.type==='三麻').length;
-  const today=new Date().toISOString().slice(0,10);
-  const hasLocalData=!!localStorage.getItem(LS_MIGRATE);
-
-  $('root').innerHTML=`
-<div class="hdr">
-  <img src="logo.png" alt="麻雀成績管理" class="hdr-logo">
-  <small id="hdr-cnt">四麻${yn}件・三麻${sn}件・計${DATA.length}件</small>
-</div>
-<div class="tabs">
-  <button class="tab on" id="tab-dashboard" onclick="showTab('dashboard')">📊 ダッシュボード</button>
-  <button class="tab" id="tab-history" onclick="showTab('history')">📋 対局履歴</button>
-  <button class="tab" id="tab-add" onclick="showTab('add')">➕ データ追加</button>
-</div>
-
-<!-- ダッシュボード -->
-<div class="sec on" id="sec-dashboard">
-  <div class="filter-panel">
-    <div class="filter-row">
-      <div class="filter-group">
-        <label>年</label>
-        <select id="d-year" onchange="renderDash()"><option value="all">全て</option>${[...new Set(DATA.map(r=>r.date.slice(0,4)))].sort().map(y=>`<option value="${y}">${y}年</option>`).join('')}</select>
-      </div>
-      <div class="filter-group">
-        <label>月</label>
-        <select id="d-month-only" onchange="renderDash()"><option value="all">全て</option>${['01','02','03','04','05','06','07','08','09','10','11','12'].map(m=>`<option value="${m}">${parseInt(m)}月</option>`).join('')}</select>
-      </div>
-      <div class="filter-group">
-        <label>種別</label>
-        <select id="dt" onchange="renderDash()"><option value="all">全て</option><option value="四麻" selected>四麻</option><option value="三麻">三麻</option><option value="event">大会・イベント</option></select>
-      </div>
-    </div>
-    <hr class="filter-sep">
-    <div class="filter-group">
-      <label>場所（複数選択可）</label>
-      <div id="dp-chips" style="display:flex;flex-wrap:wrap;gap:4px"></div>
-    </div>
-  </div>
-  <div class="dash-period" id="dm-period"></div>
-  <div class="mts" id="dm"></div>
-  <div style="margin-bottom:16px">
-    <div class="sec-label">順位分布</div>
-    <div id="dr"></div>
-  </div>
-  <div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <div class="sec-label" style="margin-bottom:0">累積平均着順</div>
-      <div style="display:flex;gap:4px">
-        <button class="place-chip on" data-tr-tab="四麻" onclick="setTrTab('四麻')">四麻</button>
-        <button class="place-chip" data-tr-tab="三麻" onclick="setTrTab('三麻')">三麻</button>
-      </div>
-    </div>
-    <div style="height:180px"><canvas id="c-tr"></canvas></div>
-  </div>
-</div>
-
-<!-- 対局履歴 -->
-<div class="sec" id="sec-history">
-  <div class="filter-panel">
-    <div class="filter-row">
-      <div class="filter-group">
-        <label>種別</label>
-        <select id="ht" onchange="histPage=1;renderHist()"><option value="all">全て</option><option value="四麻">四麻</option><option value="三麻">三麻</option></select>
-      </div>
-      <div class="filter-group">
-        <label>月</label>
-        <select id="hm" onchange="if(this.value!=='all'){const f=$('hs-from'),t=$('hs-to');if(f)f.value='';if(t)t.value='';}histPage=1;renderHist()"><option value="all">全て</option>${ms.map(m=>`<option value="${m}">${m.slice(0,4)}年${parseInt(m.slice(5))}月</option>`).join('')}</select>
-      </div>
-      <div class="filter-group">
-        <label>順位</label>
-        <select id="hr" onchange="histPage=1;renderHist()"><option value="all">全て</option><option value="1">1位</option><option value="2">2位</option><option value="3">3位</option><option value="4">4位</option></select>
-      </div>
-    </div>
-    <hr class="filter-sep">
-    <div class="filter-group">
-      <label>場所</label>
-      <select id="hp" onchange="histPage=1;renderHist()"><option value="all">全て</option>${ps.map(p=>`<option>${p}</option>`).join('')}</select>
-    </div>
-    <hr class="filter-sep">
-    <div class="filter-group">
-      <label>期間</label>
-      <div class="filter-row" style="gap:6px">
-        <input type="date" id="hs-from" onchange="if(this.value){const m=$('hm');if(m)m.value='all';}histPage=1;renderHist()">
-        <span style="color:var(--text2)">〜</span>
-        <input type="date" id="hs-to" onchange="if(this.value){const m=$('hm');if(m)m.value='all';}histPage=1;renderHist()">
-      </div>
-    </div>
-  </div>
-  <div id="ht-wrap"></div>
-  <div class="pg" id="ht-pg"></div>
-</div>
-
-<!-- データ追加 -->
-<div class="sec" id="sec-add">
-  ${hasLocalData ? `
-  <div class="migrate-section">
-    <label>📲 ローカルデータの移行</label>
-    <p>このブラウザにローカル保存されたデータが見つかりました。クラウドに移行できます。</p>
-    <button class="sub" style="width:auto;padding:8px 18px;font-size:13px" onclick="runMigration()">クラウドに移行する</button>
-  </div>` : ''}
-
-  <div class="af">
-    <div class="af-title">✏️ 手動で追加</div>
-    <div class="fg">
-      <div class="ff"><label>日付</label><input type="date" id="a-date" value="${today}"></div>
-      <div class="ff"><label>場所</label>
-        <select id="a-place" onchange="toggleCustom()">${placeOptionHTML()}</select>
-      </div>
-      <div class="ff" id="a-custom-wrap" style="display:none"><label>場所名</label><input type="text" id="a-custom" placeholder="場所名を入力"></div>
-      <div class="ff"><label>種別</label><select id="a-type" onchange="updateRankOptions('a-type','a-rank')"><option value="四麻">四麻</option><option value="三麻">三麻</option></select></div>
-      <div class="ff"><label>順位</label><select id="a-rank"><option value="1">1位</option><option value="2">2位</option><option value="3">3位</option><option value="4">4位</option></select></div>
-      <div class="ff"><label>持ち点</label><input class="score-input" type="text" id="a-score" placeholder="タップして入力" readonly onclick="openCalc('a-score')"></div>
-      <div id="a-event-wrap" class="ff" style="grid-column:1/-1;padding:6px 8px;border-radius:8px;border:1px solid transparent;transition:border-color .15s,background .15s"><label>大会/イベント名 <span style="font-weight:400;color:var(--text3)">（任意）</span></label><input type="text" id="a-event" placeholder="例: 春の大会、ZENTSU杯" style="width:100%"></div>
-    </div>
-    <button class="sub" id="add-submit-btn" onclick="doAdd()">+ 追加する</button>
-    <div id="add-ok" class="ok" style="display:none">✓ 追加しました！</div>
-    <div id="add-err" style="display:none;color:var(--red);font-size:12px;margin-top:6px;text-align:center"></div>
-  </div>
-
-  <div class="af">
-    <div class="af-title">📝 テキストから一括追加</div>
-    <p style="font-size:12px;color:var(--text2);margin-bottom:8px">以下の形式でデータを入力・貼り付けてください（カンマ区切り）：</p>
-    <pre style="font-size:11px;background:var(--bg2);padding:8px 10px;border-radius:8px;margin-bottom:10px;color:var(--text2);overflow-x:auto;white-space:pre-wrap">日付,場所,種別,順位,持ち点,大会名(任意)
-2026-05-18,セット,四麻,1,45000
-05-19,フリー,三麻,2,32000,春の大会
-05-20,雀魂,4,1,48000</pre>
-    <p style="font-size:11px;color:var(--text3);margin-bottom:8px">※ 日付はMM-DDでも可（年は自動補完）。種別は「四」「4」「三」「3」でもOK。6列目に大会名を入れると大会戦として記録されます。</p>
-    <textarea id="csv-input" placeholder="ここにデータを貼り付け..." style="width:100%;height:140px;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-family:monospace;resize:vertical"></textarea>
-    <button class="sub" style="margin-top:8px" onclick="parseCSV()">📋 プレビュー確認</button>
-    <div id="csv-status" class="ustatus" style="display:none"></div>
-    <div id="csv-preview" style="display:none;margin-top:8px"></div>
-    <div id="csv-confirm" class="confirm-row" style="display:none">
-      <button class="confirm-btn" id="csv-import-btn" onclick="importCSV()">✓ このデータを追加する</button>
-      <button class="cancel-btn" onclick="cancelCSV()">キャンセル</button>
-    </div>
-  </div>
-  <div style="font-size:13px;font-weight:600;margin-bottom:8px">最近のデータ（直近10件）</div>
-  <div id="add-rec"></div>
-</div>
-`;
-
-  hideLoading();
-  buildPlaceChips();
-  toggleCustom();
-  renderDash();
+  const cached = loadCache();
+  if (cached) { DATA = cached; renderData(); }
+  sync();
 }
 
 init();
