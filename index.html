@@ -53,7 +53,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sa
 .tab.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
 .sec { display: none; } .sec.on { display: block; }
 
-select, input[type=text], input[type=password], input[type=date], textarea {
+select, input[type=text], input[type=date], textarea {
   font: inherit; font-size: 16px; color: var(--ink); background: var(--page);
   border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; height: 40px; width: 100%; min-width: 0;
 }
@@ -306,19 +306,6 @@ textarea { height: 130px; padding: 8px; font-family: ui-monospace, Consolas, mon
   </div>
 </div>
 
-<div class="modal" id="pass-modal">
-  <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="pass-title" onsubmit="submitPass(event)">
-    <h2 id="pass-title">合言葉を入力</h2>
-    <p class="hint">追加・編集・削除に必要です。一度入力すると、この端末では次から不要になります。</p>
-    <div class="form"><div class="wide"><label for="pass-input">合言葉</label><input type="password" id="pass-input" autocomplete="current-password" required></div></div>
-    <p class="msg bad" id="pass-err" role="alert" hidden></p>
-    <div class="dialog-foot">
-      <button class="btn primary" id="pass-ok">決定</button>
-      <button class="btn" type="button" onclick="closePass(null)">キャンセル</button>
-    </div>
-  </form>
-</div>
-
 <script>
 // ===== Supabase 設定 =====
 const SUPABASE_URL = 'https://hhaktogoinqxtxqkaqri.supabase.co';
@@ -332,7 +319,6 @@ const COLS = 'id,date,place,type,rank_num,score,event_name';
 const LS_MIGRATE = 'mahjong_data_v1';
 const LS_CUSTOM_PLACES = 'mahjong_custom_places';
 const LS_CACHE = 'mahjong_cache_v1';
-const LS_PASS = 'mahjong_pass_v1';
 const PLACES_PRESET = ['セット','フリー','ロケット団','雀魂','日本オープン','ZENTSU大会','大会'];
 const EVENT_PLACES = new Set(['大会']);
 const PAGE = 15;
@@ -410,78 +396,30 @@ async function fetchAll() {
   }
   return rows;
 }
-// ===== 合言葉（正しいかどうかは毎回データベースが確かめる） =====
-let passphrase = null;
-let passWaiters = [];
-try { passphrase = localStorage.getItem(LS_PASS); } catch { /* 保存できない端末では毎回入力する */ }
-
-function askPass(message) {
-  return new Promise(resolve => {
-    passWaiters.push(resolve);
-    $('pass-input').value = '';
-    $('pass-err').textContent = message || '';
-    $('pass-err').hidden = !message;
-    $('pass-modal').classList.add('on');
-    $('pass-input').focus();
-  });
-}
-function closePass(value) {
-  $('pass-modal').classList.remove('on');
-  const waiters = passWaiters;
-  passWaiters = [];
-  waiters.forEach(done => done(value));
-}
-async function submitPass(event) {
-  event.preventDefault();
-  const value = $('pass-input').value, btn = $('pass-ok');
-  if (!value || btn.disabled) return;
-  const fail = message => { $('pass-err').textContent = message; $('pass-err').hidden = false; };
-  btn.disabled = true;
-  try {
-    const sb = await getClient();
-    const { data, error } = await sb.rpc('management_check', { p_pass: value });
-    if (error) throw error;
-    if (!passWaiters.length) return;   // 確認中にキャンセルされた
-    if (!data) { fail('合言葉が違います'); return; }
-    passphrase = value;
-    try { localStorage.setItem(LS_PASS, value); } catch { /* 次回また入力する */ }
-    closePass(value);
-  } catch (e) {
-    fail('確認できませんでした: ' + e.message);
-  } finally {
-    btn.disabled = false;
-  }
-}
-const ensurePass = async () => passphrase || await askPass();
-
-// 書き込みは必ずここを通す。合言葉が変わっていたら聞き直してやり直す
-async function write(fn, args, cols) {
-  const sb = await getClient();
-  let pass = await ensurePass();
-  for (;;) {
-    if (!pass) throw new Error('合言葉が入力されていません');
-    const req = sb.rpc(fn, { p_pass: pass, ...args });
-    const { data, error } = await (cols ? req.select(cols) : req);
-    if (!error) return data;
-    if (error.message === 'not_found') throw new Error('この対局はすでに削除されています');
-    if (error.message !== 'bad_pass') throw error;
-    passphrase = null;
-    try { localStorage.removeItem(LS_PASS); } catch { /* 何もしない */ }
-    pass = await askPass('保存されている合言葉が使えなくなりました。もう一度入力してください');
-  }
-}
-
 async function insertOne(r) {
-  const [saved] = await write('management_add_games', { p_rows: [toRow(r)] }, COLS);
-  return saved;
+  const sb = await getClient();
+  const { data, error } = await sb.from(TABLE).insert([toRow(r)]).select(COLS).single();
+  if (error) throw error;
+  return data;
 }
-const updateOne = (id, r) => write('management_update_game', { p_id: id, p_row: toRow(r) });
-const deleteOne = id => write('management_delete_game', { p_id: id });
+async function updateOne(id, r) {
+  const sb = await getClient();
+  const { error } = await sb.from(TABLE).update(toRow(r)).eq('id', id);
+  if (error) throw error;
+}
+async function deleteOne(id) {
+  const sb = await getClient();
+  const { error } = await sb.from(TABLE).delete().eq('id', id);
+  if (error) throw error;
+}
 async function insertBatch(records) {
+  const sb = await getClient();
   const rows = records.map(toRow);
   const inserted = [];
   for (let i = 0; i < rows.length; i += 500) {
-    inserted.push(...await write('management_add_games', { p_rows: rows.slice(i, i + 500) }, COLS));
+    const { data, error } = await sb.from(TABLE).insert(rows.slice(i, i + 500)).select(COLS);
+    if (error) throw error;
+    inserted.push(...(data || []));
   }
   return inserted;
 }
@@ -815,7 +753,7 @@ function renderAdd() {
 let addOkTimer = null, addErrTimer = null;
 
 async function doAdd() {
-  if (operating || !await ensurePass()) return;
+  if (operating) return;
   const date = $('a-date').value, place = readPlace('a');
   if (!date || !place) { alert('日付と場所を入力してください'); return; }
   const rec = {
@@ -873,7 +811,7 @@ function openEdit(id) {
 function closeEditModal() { editingId = null; $('edit-modal').classList.remove('on'); }
 
 async function saveEdit() {
-  if (operating || editingId === null || !await ensurePass()) return;
+  if (operating || editingId === null) return;
   const prev = DATA.find(x => x.id === editingId);
   if (!prev) return;
   const date = $('e-date').value, place = readPlace('e');
@@ -900,7 +838,7 @@ async function saveEdit() {
 }
 
 async function deleteRecord(id) {
-  if (operating || !await ensurePass()) return;
+  if (operating) return;
   const rec = DATA.find(x => x.id === id);
   if (!rec || !confirm('このデータを削除しますか？')) return;
 
@@ -965,7 +903,7 @@ function parseCSV() {
 const recordKey = r => JSON.stringify([r.date, r.place, r.type, r.rank_num, r.score, r.event_name || '']);
 
 async function importCSV() {
-  if (!csvRows.length || operating || !await ensurePass()) return;
+  if (!csvRows.length || operating) return;
   const existing = new Set(DATA.map(recordKey));
   const toInsert = csvRows.filter(r => !existing.has(recordKey(r)));
   const skipped = csvRows.length - toInsert.length;
@@ -996,7 +934,6 @@ function cancelCSV() {
 
 // ===== ローカル→クラウド移行 =====
 async function runMigration() {
-  if (operating || !await ensurePass()) return;
   let records;
   try { records = JSON.parse(localStorage.getItem(LS_MIGRATE)); } catch { records = null; }
   if (!records || !records.length) { alert('移行できるデータがありません'); return; }
